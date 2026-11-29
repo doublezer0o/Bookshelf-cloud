@@ -46,6 +46,28 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    let wasHidden = false;
+    let resumeTimer;
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        wasHidden = true;
+        return;
+      }
+      if (!wasHidden) return;
+      wasHidden = false;
+      setShowSplash(true);
+      try { SplashScreen.hide(); } catch (_) {}
+      if (resumeTimer) clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => setShowSplash(false), 1000);
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (resumeTimer) clearTimeout(resumeTimer);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!supabase) {
       setCheckingSession(false);
       return;
@@ -225,9 +247,18 @@ export default function App() {
           <h1>আপনার বই, আপনার<br />ডিজিটাল বুকশেলফ</h1>
           <p className="intro-description">প্রিয় বইগুলো গুছিয়ে রাখুন আপনার নিজের ডিজিটাল তাকে। পড়ার অগ্রগতি, গুরুত্বপূর্ণ নোট আর স্মরণীয় ছবিগুলো থাকুক এক জায়গায়।</p>
           <div className="intro-actions">
-            <button type="button" className="intro-capsule intro-primary" onClick={() => { setIsLogin(false); setAuthMode('signup'); setMessage(''); }}>New user? <strong>Sign up</strong><span>›</span></button>
-            <button type="button" className="intro-capsule" onClick={() => { setIsLogin(true); setAuthMode('login'); setMessage(''); }}>Already have an account? <strong>Log in</strong><span>›</span></button>
-            <button type="button" className="intro-capsule intro-guest" onClick={() => { setIsGuest(true); }}>Continue as guest <span>›</span></button>
+            <div className="intro-action-group">
+              <span className="intro-action-label">New user?</span>
+              <button type="button" className="intro-capsule intro-primary" onClick={() => { setIsLogin(false); setAuthMode('signup'); setMessage(''); }}><strong>Sign up</strong><span>›</span></button>
+            </div>
+            <div className="intro-action-group">
+              <span className="intro-action-label">Already have an account?</span>
+              <button type="button" className="intro-capsule" onClick={() => { setIsLogin(true); setAuthMode('login'); setMessage(''); }}><strong>Log in</strong><span>›</span></button>
+            </div>
+            <div className="intro-action-group">
+              <span className="intro-action-label">Just exploring?</span>
+              <button type="button" className="intro-capsule intro-guest" onClick={() => { setIsGuest(true); }}><strong>Continue as guest</strong><span>›</span></button>
+            </div>
           </div>
           <p className="intro-footer">গুছিয়ে রাখুন আপনার বইয়ের জগৎ</p>
         </div>
