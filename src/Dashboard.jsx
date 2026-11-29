@@ -1,11 +1,27 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from './lib/supabase';
 
-export default function Dashboard({ user, onLogout }) {
+export default function Dashboard({ user, onLogout, onLogin }) {
   const frameRef = useRef(null);
   const cloudReady = useRef(false);
   const started = useRef(false);
   const saveQueue = useRef(Promise.resolve());
+
+  useEffect(() => {
+    const handleGuestMessage = (event) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.source !== frameRef.current?.contentWindow) return;
+      if (event.data?.type === 'BOOKSHELF_READY') {
+        frameRef.current?.contentWindow?.postMessage(
+          { type: 'BOOKSHELF_GUEST_MODE', data: { guest: !user } },
+          window.location.origin
+        );
+      }
+      if (event.data?.type === 'BOOKSHELF_LOGIN') onLogin?.();
+    };
+    window.addEventListener('message', handleGuestMessage);
+    return () => window.removeEventListener('message', handleGuestMessage);
+  }, [user?.id, onLogin]);
 
   useEffect(() => {
     if (!user?.id || !supabase) return;
