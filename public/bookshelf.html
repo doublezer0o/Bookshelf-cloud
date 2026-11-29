@@ -46,6 +46,7 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .logo{display:flex;align-items:center;gap:9px;font-size:1.72rem;font-weight:750;letter-spacing:-.055em}.logo-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:rgba(255,255,255,.16)}.logo-mark svg{width:23px;height:23px}
 .ic{display:flex;align-items:center;gap:0}.ic button{background:transparent;border:0!important;outline:0;box-shadow:none;color:#fff;padding:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%}.ic button svg{width:17px;height:17px;display:block}.ic button:active{background:rgba(255,255,255,.12)}
 .pf{display:flex;align-items:center;gap:10px}
+.guest-login-wrap{display:none;align-items:center;gap:8px;flex:0 0 auto}.guest-login-avatar{width:42px;height:42px;flex:0 0 42px;background:#f1f1f4;color:#777;border:2px solid rgba(255,255,255,.8);box-shadow:0 2px 8px rgba(0,0,0,.16)}
 .av{width:46px;height:46px;border-radius:50%;background:#f1f1f4;color:#8a8f9c;display:flex;align-items:center;justify-content:center}
 .pn{font-weight:600;font-size:1.15rem;line-height:1.2}.ps{font-size:.8rem;opacity:.85}
 .pill{background:#14161f;color:#ff4d63;border:0;border-radius:99px;padding:10px 16px;font:inherit;cursor:pointer}
@@ -543,7 +544,7 @@ html[data-theme="light"] body,
     <button data-act="theme" id="theme-btn" aria-label="ডার্ক মোড চালু করুন" title="থিম পরিবর্তন"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
     <button data-act="gosettings" aria-label="সেটিংস"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M20 7h0M4 17h2M12 17h8"/><circle cx="17" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button></div></div>
   <div class="hr" style="margin-top:14px;width:100%;min-width:0;gap:10px"><div class="pf" id="header-profile" style="min-width:0;flex:1"><div class="av" id="av"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6"/></svg></div><div style="min-width:0"><div class="pn" id="pname"></div><div class="ps" id="pps">বইপ্রেমী পাঠক</div></div></div>
-    <button class="pill" id="header-login" data-act="guestlogin" style="display:none;flex:0 0 auto;padding:9px 16px;white-space:nowrap">লগইন</button>
+    <div id="header-guest-login" class="guest-login-wrap" style="display:none"><div class="av guest-login-avatar" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6"/></svg></div><button class="pill" id="header-login" data-act="guestlogin" style="flex:0 0 auto;padding:9px 16px;white-space:nowrap">লগইন</button></div>
     <button class="pill" data-act="gotolent" style="flex:0 0 auto;white-space:nowrap"><span id="header-add-label">ধার দেওয়া</span></button></div>
 </header>
 <div class="panel"><div id="setp"></div><div id="stats"></div><div id="main"></div></div>
@@ -925,7 +926,7 @@ function render(){
   const left=reading.reduce((s,b)=>s+Math.max(0,(b.total||0)-(b.read||0)),0);
   const headerAdd=document.getElementById('header-add-label');const lentCount=S.loans.filter(l=>!l.ret).length;if(headerAdd)headerAdd.textContent=APP_LANG==='en'?`Lent books · ${lentCount}`:`ধার দেওয়া · ${bn(lentCount)}টি`;
   const headerProfile=document.getElementById('header-profile');if(headerProfile)headerProfile.style.display=IS_GUEST_MODE?'none':'flex';
-  const headerLogin=document.getElementById('header-login');if(headerLogin){headerLogin.style.display=IS_GUEST_MODE?'inline-flex':'none';headerLogin.textContent=APP_LANG==='en'?'Login':'লগইন';}
+  const guestLogin=document.getElementById('header-guest-login');if(guestLogin)guestLogin.style.display=IS_GUEST_MODE?'flex':'none';const headerLogin=document.getElementById('header-login');if(headerLogin)headerLogin.textContent=APP_LANG==='en'?'Login':'লগইন';
   document.getElementById('pname').textContent=S.name;document.getElementById('pps').textContent=S.phone||(APP_LANG==='en'?'Book lover':'বইপ্রেমী পাঠক');document.getElementById('av').innerHTML=S.photo?`<img src="${S.photo}" alt="">`:AVSVG;
   document.getElementById('setp').innerHTML='';
   document.getElementById('fab').style.display=((tab==='home'||tab==='shelf')&&!AM&&!BID||(tab==='wish'&&!wid))?'flex':'none';document.getElementById('fab').dataset.act=tab==='wish'?'openwishadd':'openadd';document.getElementById('fab').setAttribute('aria-label',tab==='wish'?'উইশলিস্টে বই যোগ করুন':'বই যোগ করুন');
