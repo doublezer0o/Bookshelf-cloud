@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { SplashScreen } from '@capacitor/splash-screen';
 import {
   BookOpen,
   Mail,
@@ -17,6 +18,8 @@ import Dashboard from './Dashboard.jsx';
 
 export default function App() {
   const [isLogin, setIsLogin] = useState(true);
+  const [authMode, setAuthMode] = useState(null);
+  const [showSplash, setShowSplash] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
 
   const [name, setName] = useState('');
@@ -30,6 +33,17 @@ export default function App() {
 
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    let splashTimer;
+    const revealApp = async () => {
+      try { await SplashScreen.hide(); } catch (_) {}
+      splashTimer = setTimeout(() => { if (active) setShowSplash(false); }, 1100);
+    };
+    revealApp();
+    return () => { active = false; if (splashTimer) clearTimeout(splashTimer); };
+  }, []);
 
   useEffect(() => {
     if (!supabase) {
@@ -178,13 +192,13 @@ export default function App() {
     }
   };
 
-  if (checkingSession) {
+  if (showSplash || checkingSession) {
     return (
-      <main className="auth-page">
-        <div className="auth-card" style={{ textAlign: 'center' }}>
-          <BookOpen size={36} />
-          <p style={{ marginTop: 15 }}>Bookshelf প্রস্তুত হচ্ছে...</p>
-        </div>
+      <main className="bookshelf-splash">
+        <div className="splash-mark"><BookOpen size={48} strokeWidth={1.8} /></div>
+        <h1>Bookshelf</h1>
+        <p>বইয়ের পাতায়, নিজের জগতে</p>
+        <span className="splash-loader" aria-label="Loading" />
       </main>
     );
   }
@@ -199,7 +213,26 @@ export default function App() {
   }
 
   if (isGuest) {
-    return <Dashboard user={null} onLogin={() => { setIsGuest(false); localStorage.removeItem('bookshelf_guest_mode'); setIsLogin(true); setMessage(''); }} />;
+    return <Dashboard user={null} onLogin={() => { setIsGuest(false); localStorage.removeItem('bookshelf_guest_mode'); setAuthMode('login'); setIsLogin(true); setMessage(''); }} />;
+  }
+
+  if (!authMode) {
+    return (
+      <main className="intro-page">
+        <div className="intro-content">
+          <div className="intro-logo"><BookOpen size={48} strokeWidth={1.7} /></div>
+          <span className="intro-kicker">WELCOME TO BOOKSHELF</span>
+          <h1>আপনার বই, আপনার<br />ডিজিটাল বুকশেলফ</h1>
+          <p className="intro-description">প্রিয় বইগুলো গুছিয়ে রাখুন আপনার নিজের ডিজিটাল তাকে। পড়ার অগ্রগতি, গুরুত্বপূর্ণ নোট আর স্মরণীয় ছবিগুলো থাকুক এক জায়গায়।</p>
+          <div className="intro-actions">
+            <button type="button" className="intro-capsule intro-primary" onClick={() => { setIsLogin(false); setAuthMode('signup'); setMessage(''); }}>New user? <strong>Sign up</strong><span>›</span></button>
+            <button type="button" className="intro-capsule" onClick={() => { setIsLogin(true); setAuthMode('login'); setMessage(''); }}>Already have an account? <strong>Log in</strong><span>›</span></button>
+            <button type="button" className="intro-capsule intro-guest" onClick={() => { localStorage.setItem('bookshelf_guest_mode', 'true'); setIsGuest(true); }}>Continue as guest <span>›</span></button>
+          </div>
+          <p className="intro-footer">গুছিয়ে রাখুন আপনার বইয়ের জগৎ</p>
+        </div>
+      </main>
+    );
   }
 
   const switchAuth = () => {
@@ -217,6 +250,8 @@ export default function App() {
 
         <h1>Bookshelf</h1>
         <p className="tagline">বইয়ের পাতায়, নিজের জগতে</p>
+
+        <button className="back-to-intro" type="button" onClick={() => { setAuthMode(null); setMessage(''); setPassword(''); }}>← ফিরে যান</button>
 
         <div className="auth-heading">
           <h2>
@@ -326,15 +361,9 @@ export default function App() {
           </button>
         </form>
 
-        {isLogin && (
-          <button className="guest-button" type="button" onClick={() => { localStorage.setItem('bookshelf_guest_mode', 'true'); setIsGuest(true); setMessage(''); }}>
-            Continue as guest
-          </button>
-        )}
-
         <div className="switch-auth">
           {isLogin ? 'নতুন ব্যবহারকারী?' : 'আগে থেকেই অ্যাকাউন্ট আছে?'}
-          <button type="button" onClick={switchAuth}>
+          <button type="button" onClick={() => { switchAuth(); setAuthMode(isLogin ? 'signup' : 'login'); }}>
             {isLogin ? 'Sign Up করুন' : 'Login করুন'}
           </button>
         </div>
