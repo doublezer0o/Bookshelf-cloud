@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import {
   BookOpen,
@@ -11,7 +12,11 @@ import {
   Plus,
   Search,
   LogOut,
-  X
+  X,
+  Edit,
+  Trash2,
+  Save,
+  ChevronDown
 } from 'lucide-react';
 
 import { supabase } from './lib/supabase.js';
@@ -26,22 +31,35 @@ const menuItems = [
   { name: 'রিমাইন্ডার', status: 'reminders', icon: Bell }
 ];
 
+const emptyForm = {
+  title: '',
+  author: '',
+  publisher: '',
+  isbn: '',
+  cover_url: '',
+  description: '',
+  category: '',
+  total_pages: '',
+  current_page: '',
+  status: 'unread',
+  lent_to: '',
+  lent_at: '',
+  due_date: '',
+  notes: ''
+};
+
 export default function Dashboard({ user, onLogout }) {
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
+  const [searchText, setSearchText] = useState('');
   const [message, setMessage] = useState('');
+  const [selectedBook, setSelectedBook] = useState(null);
 
-  const [form, setForm] = useState({
-    title: '',
-    author: '',
-    publisher: '',
-    isbn: '',
-    pages: '',
-    status: 'unread'
-  });
+  const [form, setForm] = useState(emptyForm);
 
   const loadBooks = async () => {
     if (!user?.id) return;
@@ -58,7 +76,6 @@ export default function Dashboard({ user, onLogout }) {
       setMessage('বই লোড করা যায়নি: ' + error.message);
     } else {
       setBooks(data || []);
-      setMessage('');
     }
 
     setLoading(false);
@@ -68,7 +85,52 @@ export default function Dashboard({ user, onLogout }) {
     loadBooks();
   }, [user?.id]);
 
-  const handleAddBook = async (e) => {
+  const updateField = (key, value) => {
+    setForm(previous => ({
+      ...previous,
+      [key]: value
+    }));
+  };
+
+  const openAddForm = () => {
+    setEditingId(null);
+    setForm(emptyForm);
+    setMessage('');
+    setShowForm(true);
+  };
+
+  const openEditForm = (book) => {
+    setEditingId(book.id);
+
+    setForm({
+      title: book.title || '',
+      author: book.author || '',
+      publisher: book.publisher || '',
+      isbn: book.isbn || '',
+      cover_url: book.cover_url || '',
+      description: book.description || '',
+      category: book.category || '',
+      total_pages: book.total_pages ?? '',
+      current_page: book.current_page ?? '',
+      status: book.status || 'unread',
+      lent_to: book.lent_to || '',
+      lent_at: book.lent_at || '',
+      due_date: book.due_date || '',
+      notes: book.notes || ''
+    });
+
+    setMessage('');
+    setShowForm(true);
+    setSelectedBook(null);
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingId(null);
+    setForm(emptyForm);
+  };
+
+  const handleSaveBook = async (e) => {
     e.preventDefault();
     setMessage('');
 
@@ -77,45 +139,121 @@ export default function Dashboard({ user, onLogout }) {
       return;
     }
 
+    const totalPages = form.total_pages === ''
+      ? null
+      : Number(form.total_pages);
+
+    const currentPage = form.current_page === ''
+      ? 0
+      : Number(form.current_page);
+
+    if (totalPages !== null && totalPages < 1) {
+      setMessage('মোট পৃষ্ঠা কমপক্ষে ১ হতে হবে।');
+      return;
+    }
+
+    if (currentPage < 0 || (totalPages !== null && currentPage > totalPages)) {
+      setMessage('পড়ার পৃষ্ঠা সঠিকভাবে লিখুন।');
+      return;
+    }
+
+    if (form.status === 'lent' && !form.lent_to.trim()) {
+      setMessage('কাকে বই ধার দিয়েছেন তার নাম লিখুন।');
+      return;
+    }
+
     setSaving(true);
 
     const bookData = {
-      user_id: user.id,
       title: form.title.trim(),
       author: form.author.trim() || null,
       publisher: form.publisher.trim() || null,
       isbn: form.isbn.trim() || null,
-      total_pages: form.pages ? Number(form.pages) : null,
-      status: form.status
+      cover_url: form.cover_url.trim() || null,
+      description: form.description.trim() || null,
+      category: form.category.trim() || null,
+      total_pages: totalPages,
+      current_page: currentPage,
+      status: form.status,
+      lent_to: form.status === 'lent'
+        ? form.lent_to.trim()
+        : null,
+      lent_at: form.status === 'lent'
+        ? (form.lent_at || new Date().toISOString())
+        : null,
+      due_date: form.status === 'lent'
+        ? (form.due_date || null)
+        : null,
+      notes: form.notes.trim() || null
     };
 
-    const { error } = await supabase
-      .from('user_books')
-      .insert(bookData);
+    let result;
 
-    if (error) {
-      setMessage('বই যোগ করা যায়নি: ' + error.message);
+    if (editingId) {
+      result = await supabase
+        .from('user_books')
+        .update(bookData)
+        .eq('id', editingId)
+        .eq('user_id', user.id);
     } else {
-      setForm({
-        title: '',
-        author: '',
-        publisher: '',
-        isbn: '',
-        pages: '',
-        status: 'unread'
-      });
+      result = await supabase
+        .from('user_books')
+        .insert({
+          ...bookData,
+          user_id: user.id
+        });
+    }
 
-      setShowForm(false);
+    if (result.error) {
+      setMessage('সংরক্ষণ করা যায়নি: ' + result.error.message);
+    } else {
+      closeForm();
       await loadBooks();
-      setMessage('বই সফলভাবে যোগ হয়েছে!');
+      setMessage(editingId ? 'বইয়ের তথ্য আপডেট হয়েছে!' : 'নতুন বই যোগ হয়েছে!');
     }
 
     setSaving(false);
   };
 
-  const filteredBooks = activeFilter === 'all'
-    ? books
-    : books.filter(book => book.status === activeFilter);
+  const handleDeleteBook = async (book) => {
+    const confirmed = window.confirm(
+      `“${book.title}” বইটি মুছে ফেলতে চাও?`
+    );
+
+    if (!confirmed) return;
+
+    const { error } = await supabase
+      .from('user_books')
+      .delete()
+      .eq('id', book.id)
+      .eq('user_id', user.id);
+
+    if (error) {
+      setMessage('বই মুছে ফেলা যায়নি: ' + error.message);
+    } else {
+      setSelectedBook(null);
+      await loadBooks();
+      setMessage('বইটি মুছে ফেলা হয়েছে।');
+    }
+  };
+
+  const filteredBooks = books.filter(book => {
+    const matchesFilter =
+      activeFilter === 'all' ||
+      (activeFilter === 'starred' && false) ||
+      (activeFilter === 'reminders' && false) ||
+      book.status === activeFilter;
+
+    const search = searchText.toLowerCase();
+
+    const matchesSearch =
+      !search ||
+      (book.title || '').toLowerCase().includes(search) ||
+      (book.author || '').toLowerCase().includes(search) ||
+      (book.category || '').toLowerCase().includes(search);
+
+    return matchesFilter && matchesSearch;
+  });
 
   const readingCount = books.filter(
     book => book.status === 'reading'
@@ -123,6 +261,14 @@ export default function Dashboard({ user, onLogout }) {
 
   const completedCount = books.filter(
     book => book.status === 'completed'
+  ).length;
+
+  const unreadCount = books.filter(
+    book => book.status === 'unread'
+  ).length;
+
+  const lentCount = books.filter(
+    book => book.status === 'lent'
   ).length;
 
   const getStatusName = (status) => {
@@ -136,8 +282,16 @@ export default function Dashboard({ user, onLogout }) {
     return names[status] || status;
   };
 
+  const getCount = (status) => {
+    if (status === 'all') return books.length;
+    if (status === 'starred' || status === 'reminders') return 0;
+
+    return books.filter(book => book.status === status).length;
+  };
+
   return (
     <main className="dashboard-page">
+
       <header className="dashboard-header">
         <div className="dashboard-brand">
           <BookOpen size={27} />
@@ -184,18 +338,16 @@ export default function Dashboard({ user, onLogout }) {
       </section>
 
       <section className="dashboard-section">
+
         <div className="section-heading">
           <h2>আমার লাইব্রেরি</h2>
 
           <button
             className="dashboard-add-button"
-            onClick={() => {
-              setMessage('');
-              setShowForm(!showForm);
-            }}
+            onClick={openAddForm}
           >
-            {showForm ? <X size={18} /> : <Plus size={18} />}
-            {showForm ? 'বন্ধ করুন' : 'নতুন বই'}
+            <Plus size={18} />
+            নতুন বই
           </button>
         </div>
 
@@ -204,18 +356,22 @@ export default function Dashboard({ user, onLogout }) {
         )}
 
         {showForm && (
-          <form className="book-form" onSubmit={handleAddBook}>
-            <h3>নতুন বই যোগ করুন</h3>
+          <form className="book-form" onSubmit={handleSaveBook}>
+
+            <div className="book-form-heading">
+              <h3>{editingId ? 'বইয়ের তথ্য পরিবর্তন' : 'নতুন বই যোগ করুন'}</h3>
+
+              <button type="button" onClick={closeForm}>
+                <X size={20} />
+              </button>
+            </div>
 
             <label>
               বইয়ের নাম *
               <input
-                type="text"
                 value={form.title}
-                onChange={e =>
-                  setForm({ ...form, title: e.target.value })
-                }
-                placeholder="বইয়ের নাম লিখুন"
+                onChange={e => updateField('title', e.target.value)}
+                placeholder="বইয়ের নাম"
                 required
               />
             </label>
@@ -223,11 +379,8 @@ export default function Dashboard({ user, onLogout }) {
             <label>
               লেখকের নাম
               <input
-                type="text"
                 value={form.author}
-                onChange={e =>
-                  setForm({ ...form, author: e.target.value })
-                }
+                onChange={e => updateField('author', e.target.value)}
                 placeholder="লেখকের নাম"
               />
             </label>
@@ -235,11 +388,8 @@ export default function Dashboard({ user, onLogout }) {
             <label>
               প্রকাশক
               <input
-                type="text"
                 value={form.publisher}
-                onChange={e =>
-                  setForm({ ...form, publisher: e.target.value })
-                }
+                onChange={e => updateField('publisher', e.target.value)}
                 placeholder="প্রকাশকের নাম"
               />
             </label>
@@ -247,12 +397,50 @@ export default function Dashboard({ user, onLogout }) {
             <label>
               ISBN
               <input
-                type="text"
                 value={form.isbn}
-                onChange={e =>
-                  setForm({ ...form, isbn: e.target.value })
-                }
+                onChange={e => updateField('isbn', e.target.value)}
                 placeholder="ISBN নম্বর"
+              />
+            </label>
+
+            <label>
+              বইয়ের প্রচ্ছদের Image URL
+              <input
+                type="url"
+                value={form.cover_url}
+                onChange={e => updateField('cover_url', e.target.value)}
+                placeholder="https://example.com/cover.jpg"
+              />
+            </label>
+
+            {form.cover_url && (
+              <div className="book-cover-preview">
+                <img
+                  src={form.cover_url}
+                  alt="Book cover preview"
+                  onError={e => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+              </div>
+            )}
+
+            <label>
+              বইয়ের বিবরণ
+              <textarea
+                value={form.description}
+                onChange={e => updateField('description', e.target.value)}
+                placeholder="বই সম্পর্কে কিছু লিখুন"
+                rows="3"
+              />
+            </label>
+
+            <label>
+              ক্যাটাগরি
+              <input
+                value={form.category}
+                onChange={e => updateField('category', e.target.value)}
+                placeholder="যেমন: উপন্যাস, গল্প, ইতিহাস"
               />
             </label>
 
@@ -261,11 +449,20 @@ export default function Dashboard({ user, onLogout }) {
               <input
                 type="number"
                 min="1"
-                value={form.pages}
-                onChange={e =>
-                  setForm({ ...form, pages: e.target.value })
-                }
-                placeholder="পৃষ্ঠা সংখ্যা"
+                value={form.total_pages}
+                onChange={e => updateField('total_pages', e.target.value)}
+                placeholder="মোট পৃষ্ঠা"
+              />
+            </label>
+
+            <label>
+              বর্তমানে পড়েছি
+              <input
+                type="number"
+                min="0"
+                value={form.current_page}
+                onChange={e => updateField('current_page', e.target.value)}
+                placeholder="পৃষ্ঠা নম্বর"
               />
             </label>
 
@@ -273,9 +470,7 @@ export default function Dashboard({ user, onLogout }) {
               পড়ার অবস্থা
               <select
                 value={form.status}
-                onChange={e =>
-                  setForm({ ...form, status: e.target.value })
-                }
+                onChange={e => updateField('status', e.target.value)}
               >
                 <option value="unread">পড়া বাকি</option>
                 <option value="reading">বর্তমানে পড়ছি</option>
@@ -284,26 +479,68 @@ export default function Dashboard({ user, onLogout }) {
               </select>
             </label>
 
+            {form.status === 'lent' && (
+              <>
+                <label>
+                  কাকে ধার দিয়েছেন *
+                  <input
+                    value={form.lent_to}
+                    onChange={e => updateField('lent_to', e.target.value)}
+                    placeholder="ব্যক্তির নাম"
+                    required
+                  />
+                </label>
+
+                <label>
+                  ধার দেওয়ার তারিখ
+                  <input
+                    type="date"
+                    value={form.lent_at}
+                    onChange={e => updateField('lent_at', e.target.value)}
+                  />
+                </label>
+
+                <label>
+                  ফেরত পাওয়ার তারিখ
+                  <input
+                    type="date"
+                    value={form.due_date}
+                    onChange={e => updateField('due_date', e.target.value)}
+                  />
+                </label>
+              </>
+            )}
+
+            <label>
+              ব্যক্তিগত নোট
+              <textarea
+                value={form.notes}
+                onChange={e => updateField('notes', e.target.value)}
+                placeholder="নিজের জন্য কিছু লিখুন"
+                rows="3"
+              />
+            </label>
+
             <button
               className="primary-button"
               type="submit"
               disabled={saving}
             >
-              {saving ? 'সংরক্ষণ হচ্ছে...' : 'বই সংরক্ষণ করুন'}
+              <Save size={18} />
+              {saving ? 'সংরক্ষণ হচ্ছে...' : editingId ? 'পরিবর্তন সংরক্ষণ' : 'বই সংরক্ষণ করুন'}
             </button>
+
           </form>
         )}
 
         <div className="dashboard-menu">
-          {menuItems.map((item) => {
+          {menuItems.map(item => {
             const Icon = item.icon;
 
             return (
               <button
-                className={`dashboard-menu-item ${
-                  activeFilter === item.status ? 'active' : ''
-                }`}
-                key={item.name}
+                className={`dashboard-menu-item ${activeFilter === item.status ? 'active' : ''}`}
+                key={item.status}
                 onClick={() => setActiveFilter(item.status)}
               >
                 <span className="menu-icon">
@@ -313,27 +550,32 @@ export default function Dashboard({ user, onLogout }) {
                 <span className="menu-name">{item.name}</span>
 
                 <span className="menu-count">
-                  {item.status === 'all'
-                    ? books.length
-                    : item.status === 'starred' ||
-                      item.status === 'reminders'
-                      ? '০'
-                      : books.filter(
-                          book => book.status === item.status
-                        ).length}
+                  {getCount(item.status)}
                 </span>
               </button>
             );
           })}
         </div>
+
       </section>
 
       <section className="dashboard-book-list">
-        <h2>
-          {menuItems.find(
-            item => item.status === activeFilter
-          )?.name || 'আমার সব বই'}
-        </h2>
+
+        <div className="section-heading">
+          <h2>
+            {menuItems.find(item => item.status === activeFilter)?.name}
+          </h2>
+        </div>
+
+        <div className="book-search">
+          <Search size={19} />
+
+          <input
+            value={searchText}
+            onChange={e => setSearchText(e.target.value)}
+            placeholder="বই বা লেখকের নাম দিয়ে খুঁজুন..."
+          />
+        </div>
 
         {loading ? (
           <p>বই লোড হচ্ছে...</p>
@@ -341,30 +583,126 @@ export default function Dashboard({ user, onLogout }) {
           <div className="dashboard-empty">
             <BookOpen size={42} />
             <h3>এখানে এখনো কোনো বই নেই</h3>
-            <p>
-              নতুন বই যোগ করে আপনার ডিজিটাল লাইব্রেরি শুরু করুন।
-            </p>
+            <p>নতুন বই যোগ করে আপনার ডিজিটাল লাইব্রেরি শুরু করুন।</p>
           </div>
         ) : (
           <div className="book-list">
+
             {filteredBooks.map(book => (
               <article className="book-item" key={book.id}>
-                <div className="book-item-icon">
-                  <BookOpen size={25} />
+
+                <button
+                  className="book-item-main"
+                  onClick={() => setSelectedBook(book)}
+                >
+                  {book.cover_url ? (
+                    <img
+                      className="book-item-cover"
+                      src={book.cover_url}
+                      alt={book.title}
+                    />
+                  ) : (
+                    <div className="book-item-icon">
+                      <BookOpen size={25} />
+                    </div>
+                  )}
+
+                  <div className="book-item-info">
+                    <h3>{book.title}</h3>
+                    <p>{book.author || 'লেখকের নাম দেওয়া হয়নি'}</p>
+                    <span>{getStatusName(book.status)}</span>
+
+                    {book.total_pages > 0 && (
+                      <small>
+                        {book.current_page || 0} / {book.total_pages} পৃষ্ঠা
+                      </small>
+                    )}
+                  </div>
+                </button>
+
+                <div className="book-item-actions">
+                  <button
+                    title="Edit"
+                    onClick={() => openEditForm(book)}
+                  >
+                    <Edit size={17} />
+                  </button>
+
+                  <button
+                    title="Delete"
+                    onClick={() => handleDeleteBook(book)}
+                  >
+                    <Trash2 size={17} />
+                  </button>
                 </div>
 
-                <div className="book-item-info">
-                  <h3>{book.title}</h3>
-                  <p>
-                    {book.author || 'লেখকের নাম দেওয়া হয়নি'}
-                  </p>
-                  <span>{getStatusName(book.status)}</span>
-                </div>
               </article>
             ))}
+
           </div>
         )}
+
       </section>
+
+      {selectedBook && (
+        <div
+          className="book-detail-overlay"
+          onClick={() => setSelectedBook(null)}
+        >
+          <div
+            className="book-detail-card"
+            onClick={e => e.stopPropagation()}
+          >
+            <button
+              className="book-detail-close"
+              onClick={() => setSelectedBook(null)}
+            >
+              <X size={22} />
+            </button>
+
+            {selectedBook.cover_url && (
+              <img
+                className="book-detail-cover"
+                src={selectedBook.cover_url}
+                alt={selectedBook.title}
+              />
+            )}
+
+            <h2>{selectedBook.title}</h2>
+
+            <p>{selectedBook.author}</p>
+
+            <div className="book-detail-info">
+              <p><strong>প্রকাশক:</strong> {selectedBook.publisher || '—'}</p>
+              <p><strong>ISBN:</strong> {selectedBook.isbn || '—'}</p>
+              <p><strong>ক্যাটাগরি:</strong> {selectedBook.category || '—'}</p>
+              <p><strong>অবস্থা:</strong> {getStatusName(selectedBook.status)}</p>
+              <p><strong>মোট পৃষ্ঠা:</strong> {selectedBook.total_pages || '—'}</p>
+              <p><strong>পড়া হয়েছে:</strong> {selectedBook.current_page || 0}</p>
+              {selectedBook.lent_to && (
+                <p><strong>ধার নিয়েছেন:</strong> {selectedBook.lent_to}</p>
+              )}
+              {selectedBook.due_date && (
+                <p><strong>ফেরত দেওয়ার তারিখ:</strong> {selectedBook.due_date}</p>
+              )}
+              {selectedBook.description && (
+                <p><strong>বিবরণ:</strong> {selectedBook.description}</p>
+              )}
+              {selectedBook.notes && (
+                <p><strong>নোট:</strong> {selectedBook.notes}</p>
+              )}
+            </div>
+
+            <button
+              className="primary-button"
+              onClick={() => openEditForm(selectedBook)}
+            >
+              <Edit size={18} />
+              বই Edit করুন
+            </button>
+          </div>
+        </div>
+      )}
 
       <footer className="dashboard-footer">
         <button>
@@ -377,6 +715,7 @@ export default function Dashboard({ user, onLogout }) {
           বই খুঁজুন
         </button>
       </footer>
+
     </main>
   );
 }
