@@ -550,7 +550,7 @@ html[data-theme="light"] body,
 <button class="fab" id="fab" data-act="openadd" aria-label="বই যোগ করুন">+</button>
 <div id="sheet"></div>
 <script>
-let S={books:[],wish:[],packages:[]},tab='home',wid=null,OA={},PV={},WAM=false,ACCTOPEN=false;
+let S={books:[],wish:[],packages:[]},tab='home',wid=null,OA={},PV={},WAM=false,ACCTOPEN=false,IS_GUEST_MODE=false;
 try{const r=localStorage.getItem('boighor');if(r)S=JSON.parse(r)}catch(e){}
 S.loans=(S.loans||[]).filter(l=>!l.ret);S.wish=S.wish||[];S.packages=S.packages||[];S.name=S.name||'Saiful Islam';S.email=S.email||'';let Q='',LT='',reminderLoanId=null,reminderOrder=[];
 try{const th=localStorage.getItem('boitheme');if(th)document.documentElement.dataset.theme=th}catch(e){}
@@ -766,16 +766,25 @@ function profileEditPage(){
 }
 
 function settingsPage(){
-  return `<div class="card sp"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px"><div><div class="a" style="font-weight:600">Language / ভাষা</div><div class="a">ভাষা পরিবর্তন</div></div><label class="lang-switch"><span>বাংলা</span><input type="checkbox" id="lang-toggle" data-act="langtoggle" ${APP_LANG==='en'?'checked':''}><span class="lang-track"></span><span>English</span></label></div><div class="a" style="font-weight:600">প্রোফাইল</div>
-  <div class="row" style="justify-content:space-between;align-items:center;margin:10px 0 4px">
-    <div class="row" style="align-items:center;gap:12px">
-      <div class="av" style="width:56px;height:56px">${S.photo?`<img src="${S.photo}" alt="">`:AVSVG}</div>
-      <div><div style="font-weight:600">${esc(S.name||'')}</div><div class="a">${esc(S.email||'')}</div></div>
+  return `<div class="card sp"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px"><div><div class="a" style="font-weight:600">Language / ভাষা</div><div class="a">ভাষা পরিবর্তন</div></div><label class="lang-switch"><span>বাংলা</span><input type="checkbox" id="lang-toggle" data-act="langtoggle" ${APP_LANG==='en'?'checked':''}><span class="lang-track"></span><span>English</span></label></div><div class="a" style="font-weight:600">${APP_LANG==='en'?'Profile':'প্রোফাইল'}</div>
+  ${IS_GUEST_MODE ? `
+    <div class="row" style="justify-content:space-between;align-items:center;margin:10px 0 4px">
+      <div class="row" style="align-items:center;gap:12px">
+        <div class="av" style="width:56px;height:56px">${AVSVG}</div>
+        <div style="font-weight:600">${APP_LANG==='en'?'Guest user':'গেস্ট ব্যবহারকারী'}</div>
+      </div>
+      <button class="b" data-act="guestlogin">${APP_LANG==='en'?'Login':'লগইন'}</button>
     </div>
-    <button class="b g" data-act="profileedit">${APP_LANG==='en'?'Edit':'এডিট'}</button>
-  </div>
-  <div class="row" style="margin-top:16px"><button class="b d" data-act="cloudlogout" style="width:100%">${APP_LANG==='en'?'Log out of account':'অ্যাকাউন্ট থেকে লগআউট'}</button></div>
-  </div>
+  ` : `
+    <div class="row" style="justify-content:space-between;align-items:center;margin:10px 0 4px">
+      <div class="row" style="align-items:center;gap:12px">
+        <div class="av" style="width:56px;height:56px">${S.photo?`<img src="${S.photo}" alt="">`:AVSVG}</div>
+        <div><div style="font-weight:600">${esc(S.name||'')}</div><div class="a">${esc(S.email||'')}</div></div>
+      </div>
+      <button class="b g" data-act="profileedit">${APP_LANG==='en'?'Edit':'এডিট'}</button>
+    </div>
+    <div class="row" style="margin-top:16px"><button class="b d" data-act="cloudlogout" style="width:100%">${APP_LANG==='en'?'Log out of account':'অ্যাকাউন্ট থেকে লগআউট'}</button></div>
+  ` }  </div>
   <section style="margin-top:12px"><div class="pt">খরচ</div>${monthlyExpenseSummary()}</section>${ACCTOPEN?`<div class="ov expense-overlay" data-act="closeacct"><div class="sh expense-sheet"><div class="row" style="justify-content:space-between;align-items:center"><div class="pt" style="margin:0">খরচের বিস্তারিত</div><button class="b g" data-act="closeacct">✕</button></div>${acctPage()}</div></div>`:'' }
   <section class="about-app" aria-label="ডেভেলপার ও কপিরাইট তথ্য">
     <div class="about-head"><span class="about-icon">✦</span><div><div class="about-title">About Bookshelf</div><div class="a">অ্যাপ সম্পর্কিত তথ্য</div></div></div>
@@ -1016,6 +1025,10 @@ document.addEventListener('click',e=>{
 
   const el=e.target.closest('[data-act]');if(!el||e.target.closest('input,label,textarea,select'))return;
   const a=el.dataset.act,i=el.dataset.id;e.preventDefault();
+  if(a==='guestlogin'){
+    if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_LOGIN'},location.origin);
+    return;
+  }
   if(a==='cloudlogout'){
     if(!confirm(APP_LANG==='en'?'Are you sure you want to log out?':'আপনি কি অ্যাকাউন্ট থেকে লগআউট করতে চান?'))return;
     if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_LOGOUT'},location.origin);
@@ -1133,6 +1146,10 @@ render();
 let _cloudLoaded=false;
 window.addEventListener('message',e=>{
   if(e.origin!==location.origin||!e.data||typeof e.data!=='object')return;
+  if(e.data.type==='BOOKSHELF_GUEST_MODE'){
+    IS_GUEST_MODE=!!e.data.data?.guest;
+    render();
+  }
   if(e.data.type==='BOOKSHELF_PROFILE'){
     const p=e.data.data||{};
     if(p.email){
