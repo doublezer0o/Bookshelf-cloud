@@ -51,6 +51,50 @@ jobs:
       - name: Generate Android project
         run: |
           npx cap add android
+          cat > android/app/src/main/java/com/boighor/bookshelf/MainActivity.java <<'JAVA'
+          package com.boighor.bookshelf;
+
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.view.View;
+
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  getWindow().setStatusBarColor(Color.TRANSPARENT);
+                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+                  WindowInsetsControllerCompat controller =
+                      new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+                  controller.setAppearanceLightStatusBars(false);
+
+                  View content = findViewById(android.R.id.content);
+                  content.setBackgroundColor(Color.rgb(233, 21, 50));
+                  ViewCompat.setOnApplyWindowInsetsListener(content, (view, windowInsets) -> {
+                      Insets statusBars = windowInsets.getInsets(
+                          WindowInsetsCompat.Type.statusBars()
+                      );
+                      view.setPadding(
+                          view.getPaddingLeft(),
+                          statusBars.top,
+                          view.getPaddingRight(),
+                          view.getPaddingBottom()
+                      );
+                      return windowInsets;
+                  });
+                  ViewCompat.requestApplyInsets(content);
+              }
+          }
+          JAVA
           npx cap sync android
 
       - name: Generate round launcher icons from app-icon.png
