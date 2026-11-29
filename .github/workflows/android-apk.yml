@@ -85,10 +85,14 @@ jobs:
                   // header content stays below system icons while its gradient draws behind them.
                   View decor = getWindow().getDecorView();
                   ViewCompat.setOnApplyWindowInsetsListener(decor, (view, insets) -> {
-                      int topInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
+                      int topInsetPx = insets.getInsets(
+                          WindowInsetsCompat.Type.statusBars() | WindowInsetsCompat.Type.displayCutout()
+                      ).top;
+                      // Android insets are physical pixels; CSS padding uses density-independent pixels.
+                      int topInsetDp = Math.round(topInsetPx / getResources().getDisplayMetrics().density);
                       if (getBridge() != null && getBridge().getWebView() != null) {
                           getBridge().getWebView().evaluateJavascript(
-                              "document.documentElement.style.setProperty('--native-statusbar-inset', '" + topInset + "px')",
+                              "document.documentElement.style.setProperty('--native-statusbar-inset', '" + topInsetDp + "px')",
                               null
                           );
                       }
