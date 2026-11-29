@@ -719,3 +719,387 @@ export default function Dashboard({ user, onLogout }) {
     </main>
   );
 }
+
+/* ================================
+   BOOKSHELF DASHBOARD DESIGN
+================================ */
+
+.dashboard-page {
+  width: 100%;
+  max-width: 900px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 18px;
+  background: #f7f5f0;
+  color: #292720;
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.dashboard-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.dashboard-icon-button {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 14px;
+  background: #eae5d9;
+  color: #39352d;
+  cursor: pointer;
+}
+
+.dashboard-welcome {
+  margin: 20px 0;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.dashboard-summary {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.summary-card {
+  padding: 18px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 3px 14px #00000008;
+}
+
+.summary-card strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 26px;
+}
+
+.dashboard-section {
+  margin: 25px 0;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 15px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.dashboard-add-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: #514b3c;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dashboard-menu {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding: 5px 0 14px;
+  scrollbar-width: none;
+}
+
+.dashboard-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 10px 14px;
+  border: 1px solid #e5e0d5;
+  border-radius: 30px;
+  background: #fff;
+  color: #514b3c;
+  cursor: pointer;
+}
+
+.dashboard-menu-item.active {
+  background: #514b3c;
+  color: #fff;
+}
+
+.menu-icon {
+  display: flex;
+  align-items: center;
+}
+
+.menu-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.menu-count {
+  font-size: 12px;
+}
+
+.dashboard-empty {
+  padding: 35px 15px;
+  border: 1px dashed #d8d1c3;
+  border-radius: 18px;
+  text-align: center;
+  color: #817b70;
+  background: #fff;
+}
+
+.dashboard-footer {
+  padding: 25px 0;
+  text-align: center;
+  color: #999184;
+  font-size: 12px;
+}
+
+/* BOOK FORM */
+
+.book-message {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f0eee7;
+  color: #514b3c;
+  font-size: 14px;
+}
+
+.book-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid #e9e4da;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 5px 20px #00000008;
+}
+
+.book-form-heading {
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.book-form input,
+.book-form textarea,
+.book-form select {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 14px;
+  border: 1px solid #e2ded5;
+  border-radius: 12px;
+  outline: none;
+  background: #faf9f6;
+  color: #292720;
+  font: inherit;
+}
+
+.book-form textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.book-form input:focus,
+.book-form textarea:focus,
+.book-form select:focus {
+  border-color: #81765e;
+}
+
+.book-cover-preview {
+  display: block;
+  width: 110px;
+  max-height: 150px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+/* SEARCH */
+
+.book-search {
+  width: 100%;
+  min-height: 46px;
+  margin: 12px 0 18px;
+  padding: 12px 15px;
+  border: 1px solid #e5e0d5;
+  border-radius: 14px;
+  background: #fff;
+  font: inherit;
+}
+
+/* BOOK GALLERY */
+
+.dashboard-book-list,
+.book-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.book-item {
+  min-width: 0;
+  overflow: hidden;
+  padding: 12px;
+  border: 1px solid #eee9df;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 4px 14px #00000008;
+}
+
+.book-item-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+
+.book-item-cover {
+  width: 100%;
+  height: 175px;
+  object-fit: contain;
+  border-radius: 9px;
+  background: #f4f1e9;
+}
+
+.book-item h3,
+.book-item-title {
+  width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.book-item p {
+  margin: 0;
+  color: #817b70;
+  font-size: 12px;
+  text-align: center;
+}
+
+.book-item-actions {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.book-item-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 7px;
+  border: 0;
+  border-radius: 10px;
+  background: #f0eee7;
+  color: #514b3c;
+  cursor: pointer;
+}
+
+/* BOOK DETAILS */
+
+.book-detail-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: #171717a8;
+}
+
+.book-detail-card {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: 22px;
+  background: #faf9f6;
+  box-shadow: 0 15px 50px #00000030;
+}
+
+.book-detail-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: #eae5d9;
+  cursor: pointer;
+}
+
+.book-detail-cover {
+  display: block;
+  width: 150px;
+  max-height: 210px;
+  margin: 10px auto 20px;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.book-detail-info {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* MOBILE */
+
+@media (max-width: 420px) {
+  .dashboard-page {
+    padding: 14px;
+  }
+
+  .dashboard-welcome {
+    font-size: 22px;
+  }
+
+  .book-item-cover {
+    height: 145px;
+  }
+
+  .dashboard-summary {
+    gap: 9px;
+  }
+
+  .summary-card {
+    padding: 14px;
+  }
+}
+
+@media (min-width: 650px) {
+  .dashboard-summary {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .dashboard-book-list,
+  .book-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+    }
