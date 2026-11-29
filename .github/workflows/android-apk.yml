@@ -48,6 +48,9 @@ jobs:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
       - name: Install dependencies and build web app
+        env:
+          VITE_SUPABASE_URL: https://ylcvmhhhobygimexjwve.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_YX2kURCpz77q8TO3XT2MDA_gopuQhk7
         run: |
           npm install
           npm run build
