@@ -441,3 +441,7 @@ button {
     font-size: 23px;
   }
 }
+
+
+.guest-button { width:100%; min-height:48px; margin-top:14px; border:1px solid #75404a; border-radius:12px; color:#f0b2b7; background:#292024; font-size:14px; font-weight:700; }
+.guest-button:active { transform:scale(0.98); }
