@@ -28,7 +28,7 @@ h1{font-size:1.5rem;margin:4px 0 2px}
 .bar{height:9px;background:var(--tr);border-radius:9px;overflow:hidden;margin:10px 0 6px}
 .bar i{display:block;height:100%;background:var(--ac2);border-radius:9px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-input[type=text],input[type=number],input[type=date]{font:inherit;padding:8px 10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:9px;min-width:0;flex:1 1 120px}
+input[type=text],input[type=email],input[type=number],input[type=date]{font:inherit;padding:8px 10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:9px;min-width:0;flex:1 1 120px}
 button.b{font:inherit;font-size:.88rem;padding:8px 12px;border:0;border-radius:9px;background:var(--ac);color:#fff;cursor:pointer}
 button.g{background:transparent;color:var(--mu);border:1px solid var(--bd)}
 button.d{background:transparent;color:#c0392b;border:1px solid var(--bd)}
@@ -747,7 +747,7 @@ function profileEditPage(){
   <div class="card sp">
     <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:18px">
       <div class="av" style="width:88px;height:88px">${S.photo?`<img src="${S.photo}" alt="">`:AVSVG}</div>
-      <label class="b g fl">${APP_LANG==='en'?'Change profile photo':'প্রোফাইল ছবি পরিবর্তন'}
+      <label class="b fl" style="border-radius:999px;padding:8px 18px">${APP_LANG==='en'?'Select Photo':'ফটো সিলেক্ট'}
         <input type="file" id="s-photo-edit" accept="image/*">
       </label>
     </div>
