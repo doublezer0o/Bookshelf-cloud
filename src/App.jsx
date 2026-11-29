@@ -173,11 +173,8 @@ export default function App() {
     if (error) {
       showMessage(error.message);
     } else {
-      setSession(null);
-      setIsGuest(true);
       localStorage.setItem('bookshelf_guest_mode', 'true');
-      setPassword('');
-      setMessage('');
+      window.location.reload();
     }
   };
 
