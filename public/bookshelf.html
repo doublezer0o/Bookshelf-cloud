@@ -544,7 +544,7 @@ html[data-theme="light"] body,
     <div class="ic"><button data-act="gosearch" aria-label="খুঁজুন"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
     <button data-act="theme" id="theme-btn" aria-label="ডার্ক মোড চালু করুন" title="থিম পরিবর্তন"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
     <button data-act="gosettings" aria-label="সেটিংস"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M20 7h0M4 17h2M12 17h8"/><circle cx="17" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button></div></div>
-  <div class="hr" style="margin-top:14px;width:100%;min-width:0;gap:10px"><div class="pf" id="header-profile" style="min-width:0;flex:1"><div class="av" id="av"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6"/></svg></div><div style="min-width:0"><div class="pn" id="pname"></div><div class="ps" id="pps">বইপ্রেমী পাঠক</div></div></div>
+  <div class="hr" style="margin-top:14px;width:100%;min-width:0;gap:10px"><div class="pf" id="header-profile" data-act="openprofile" role="button" tabindex="0" aria-label="প্রোফাইলের বিস্তারিত" style="min-width:0;flex:1;cursor:pointer"><div class="av" id="av"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6"/></svg></div><div style="min-width:0"><div class="pn" id="pname"></div><div class="ps" id="pps">বইপ্রেমী পাঠক</div></div></div>
     <div id="header-guest-login" class="guest-login-wrap" style="display:none"><div class="av guest-login-avatar" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6"/></svg></div><button class="pill" id="header-login" data-act="guestlogin" style="flex:0 0 auto;padding:9px 16px;white-space:nowrap">লগইন</button></div>
     <button class="pill" data-act="gotolent" style="flex:0 0 auto;white-space:nowrap"><span id="header-add-label">ধার দেওয়া</span></button></div>
 </header>
@@ -742,6 +742,27 @@ function tr(s){
 }
 function setLanguage(lang){APP_LANG=lang;document.documentElement.lang=lang;try{localStorage.setItem('bookshelf_lang',lang)}catch(e){}render();}
 
+function profileDetailsPage(){
+  const joined=S.createdAt?new Date(S.createdAt).toLocaleDateString(APP_LANG==='en'?'en-US':'bn-BD',{year:'numeric',month:'long',day:'numeric'}):(APP_LANG==='en'?'Not available':'তথ্য নেই');
+  const info=(label,value)=>`<div style="padding:12px 0;border-bottom:1px solid var(--bd)"><div class="a" style="font-size:.8rem">${label}</div><div style="font-weight:600;overflow-wrap:anywhere">${esc(value|| (APP_LANG==='en'?'Not added':'দেওয়া হয়নি'))}</div></div>`;
+  return `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px">
+    <button class="b g" data-act="backprofile">← ${APP_LANG==='en'?'Back':'ফিরে যান'}</button>
+    <div class="pt" style="margin:0">${APP_LANG==='en'?'Profile details':'প্রোফাইলের বিস্তারিত'}</div>
+    <button class="b g" data-act="profileedit" aria-label="${APP_LANG==='en'?'Edit profile':'প্রোফাইল এডিট'}" title="${APP_LANG==='en'?'Edit':'এডিট'}" style="width:40px;height:40px;padding:0;display:grid;place-items:center"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>
+  </div>
+  <div class="card sp">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 18px">
+      <div class="av" style="width:96px;height:96px">${S.photo?`<img src="${S.photo}" alt="">`:AVSVG}</div>
+      <div class="pt" style="margin:0">${esc(S.name||'')}</div>
+      <div class="a">${APP_LANG==='en'?'Bookshelf account':'Bookshelf অ্যাকাউন্ট'}</div>
+    </div>
+    ${info(APP_LANG==='en'?'Full name':'নাম',S.name)}
+    ${info(APP_LANG==='en'?'Email address':'ইমেইল ঠিকানা',S.email)}
+    ${info(APP_LANG==='en'?'Phone number':'ফোন নম্বর',S.phone)}
+    ${info(APP_LANG==='en'?'Account created':'অ্যাকাউন্ট খোলার তারিখ',joined)}
+  </div>`;
+}
+
 function profileEditPage(){
   return `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px">
     <button class="b g" data-act="backprofile">← ${APP_LANG==='en'?'Back':'ফিরে যান'}</button>
@@ -761,6 +782,21 @@ function profileEditPage(){
       <label style="display:grid;gap:6px">${APP_LANG==='en'?'Email address':'ইমেইল ঠিকানা'}
         <input type="email" id="s-email" value="${esc(S.email||'')}" placeholder="${APP_LANG==='en'?'Email address':'ইমেইল ঠিকানা'}" style="width:100%;box-sizing:border-box">
       </label>
+      <label style="display:grid;gap:6px">${APP_LANG==='en'?'Phone number':'ফোন নম্বর'}
+        <input type="tel" id="s-phone" value="${esc(S.phone||'')}" placeholder="${APP_LANG==='en'?'Phone number':'ফোন নম্বর'}" style="width:100%;box-sizing:border-box">
+      </label>
+    </div>
+    <div style="border-top:1px solid var(--bd);margin-top:20px;padding-top:16px">
+      <div class="pt" style="font-size:1rem">${APP_LANG==='en'?'Change password':'পাসওয়ার্ড পরিবর্তন'}</div>
+      <div class="a" style="margin-bottom:10px">${APP_LANG==='en'?'Leave blank if you do not want to change it.':'পাসওয়ার্ড পরিবর্তন করতে না চাইলে ঘর দুটি খালি রাখুন।'}</div>
+      <div style="display:grid;gap:12px">
+        <label style="display:grid;gap:6px">${APP_LANG==='en'?'New password':'নতুন পাসওয়ার্ড'}
+          <input type="password" id="s-new-password" autocomplete="new-password" minlength="6" placeholder="${APP_LANG==='en'?'At least 6 characters':'কমপক্ষে ৬ অক্ষর'}" style="width:100%;box-sizing:border-box">
+        </label>
+        <label style="display:grid;gap:6px">${APP_LANG==='en'?'Confirm new password':'নতুন পাসওয়ার্ড নিশ্চিত করুন'}
+          <input type="password" id="s-confirm-password" autocomplete="new-password" minlength="6" placeholder="${APP_LANG==='en'?'Enter password again':'পাসওয়ার্ড আবার লিখুন'}" style="width:100%;box-sizing:border-box">
+        </label>
+      </div>
     </div>
     <div class="row" style="margin-top:16px">
       <button class="b" data-act="saveprofile" style="width:100%">${APP_LANG==='en'?'Save changes':'পরিবর্তন সংরক্ষণ'}</button>
@@ -942,7 +978,7 @@ function render(){
   if(tab==='lent')h=lentPage();
   if(tab==='acct')h=`<div class="pt">হিসাব</div>`+acctPage();
   if(tab==='search')h=`<input type="text" id="q" placeholder="বই, লেখক বা প্রকাশনী খুঁজুন" value="${esc(Q)}" style="width:100%;margin-bottom:12px"><div id="sres">${searchRes()}</div>`;
-  const cb=BID&&S.books.find(b=>b.id===BID);if(tab==='settings')h=`<div class="pt">সেটিংস</div>`+settingsPage();else if(tab==='profile-edit')h=profileEditPage();else if(cb)h=`<div class="book-detail-screen">${bookDetail(cb)}</div>`;else{BID=null;EB=false;PE=false}
+  const cb=BID&&S.books.find(b=>b.id===BID);if(tab==='settings')h=`<div class="pt">সেটিংস</div>`+settingsPage();else if(tab==='profile')h=profileDetailsPage();else if(tab==='profile-edit')h=profileEditPage();else if(cb)h=`<div class="book-detail-screen">${bookDetail(cb)}</div>`;else{BID=null;EB=false;PE=false}
   const keep={};if(LT===tab)document.querySelectorAll('details').forEach((d,i)=>keep[i]=d.open);LT=tab;
   document.getElementById('main').innerHTML=APP_LANG==='en'?tr(h):h;
   document.querySelectorAll('.loan-reminder-track').forEach(track=>track.classList.toggle('is-centered',track.scrollWidth<=track.clientWidth+1));
@@ -1042,7 +1078,7 @@ document.addEventListener('click',e=>{
   }
   const BACK_ACTIONS=new Set(['backw','backb','backgallery','backp','closeacct','backprofile']);
   if((BACK_ACTIONS.has(a)&&a!=='backgallery'||(a==='gosettings'&&tab==='settings'))&&history.state&&history.state.bookshelf){history.back();return;}
-  const ROUTE_ACTIONS=new Set(['tab','gosearch','gosettings','profileedit','openw','openb','openlinegallery','openphotogallery','openp','openacct']);
+  const ROUTE_ACTIONS=new Set(['tab','gosearch','gosettings','openprofile','profileedit','openw','openb','openlinegallery','openphotogallery','openp','openacct']);
   const routeChanging=ROUTE_ACTIONS.has(a);if(routeChanging)beginRouteChange();
   const bk=S.books.find(b=>b.id===i),wk=S.wish.find(w=>w.id===i);
   const lockedBookActions=new Set(['editb','saveb','del','delheld','editprog','upd','again','settotal','finish','own','saveprice','addnote','addphoto','delnote','editnote','editphoto','togglelineadd','togglephotoadd']);
@@ -1050,8 +1086,9 @@ document.addEventListener('click',e=>{
   if(a==='tab'){WAM=false;if(i==='home')reshuffle();tab=i;wid=null;BID=null;EB=false;PE=false;NT=false;LB=false;LSEL=[];LF=false;LPK=null;finishRouteChange();scrollTo(0,0);render();return}
   if(a==='gosearch'){tab='search';BID=null;finishRouteChange();scrollTo(0,0);render();return}
   if(a==='gosettings'){if(tab==='settings')tab=PREV;else{PREV=tab;tab='settings'}finishRouteChange();scrollTo(0,0);render();return}
+  if(a==='openprofile'){tab='profile';scrollTo(0,0);finishRouteChange();render();return}
   if(a==='profileedit'){tab='profile-edit';scrollTo(0,0);finishRouteChange();render();return}
-  if(a==='backprofile'){tab='settings';scrollTo(0,0);render();return}
+  if(a==='backprofile'){tab=tab==='profile-edit'?'profile':'settings';scrollTo(0,0);render();return}
   if(a==='shuffleloan'){reminderOrder=[];render();return}
   if(a==='theme'){const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('boitheme',t)}catch(e){}updateThemeButton();return}
   if(a==='pickb'){if(!LSEL.includes(i))LSEL.push(i);lendSel();lendDrop();const si=document.getElementById('l-s');if(si)si.value='';return}
@@ -1115,7 +1152,23 @@ document.addEventListener('click',e=>{
   if(a==='retperson'){S.loans=S.loans.filter(l=>pKey(l.person)!==LPK);LPK=null}
   if(a==='lend1'&&bk){const p=v('ld-p').trim();if(!p){alert('যাকে ধার দিচ্ছেন তার নাম লিখুন');return}const ex=S.loans.find(l=>!l.ret&&pKey(l.person)===pKey(p));LB=false;S.loans.push({id:id(),gid:id(),bookId:bk.id,title:bk.title,person:ex?ex.person:p,date:today()});toast((ex?ex.person:p)+'-কে ধার দেওয়া হয়েছে')}
   if(a==='delloan'){S.loans=S.loans.filter(x=>x.id!==i)}
-  if(a==='saveprofile'){S.name=v('s-name').trim()||S.name;S.email=v('s-email').trim();tab='settings';try{history.replaceState({bookshelf:true,route:routeSnapshot(),scroll:0},'')}catch(err){}}
+  if(a==='saveprofile'){
+    const nextName=v('s-name').trim()||S.name;
+    const nextEmail=v('s-email').trim();
+    const nextPhone=v('s-phone').trim();
+    const newPassword=v('s-new-password');
+    const confirmPassword=v('s-confirm-password');
+    if(!nextEmail){alert(APP_LANG==='en'?'Email address is required.':'ইমেইল ঠিকানা লিখুন।');return}
+    if(newPassword||confirmPassword){
+      if(newPassword.length<6){alert(APP_LANG==='en'?'Password must be at least 6 characters.':'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');return}
+      if(newPassword!==confirmPassword){alert(APP_LANG==='en'?'Passwords do not match.':'দুটি পাসওয়ার্ড মিলছে না।');return}
+      if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_CHANGE_PASSWORD',data:{password:newPassword}},location.origin);
+    }
+    S.name=nextName;S.phone=nextPhone;
+    if(nextEmail===S.email)S.email=nextEmail;
+    if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_ACCOUNT_UPDATE',data:{name:nextName,email:nextEmail,phone:nextPhone}},location.origin);
+    tab='profile';try{history.replaceState({bookshelf:true,route:routeSnapshot(),scroll:0},'')}catch(err){}
+  }
   if(a==='openacct'){ACCTOPEN=true}
   if(a==='closeacct'){if(el.classList.contains('ov')&&e.target!==el)return;ACCTOPEN=false}
   if(a==='openadd'){AM=true;COVER=''}
@@ -1143,6 +1196,7 @@ document.addEventListener('change',e=>{
   if(e.target.id==='s-photo-edit')readImg(f,160,d=>{S.photo=d;save();render()});
   if(e.target.id==='n-gal')readImg(f,900,d=>{NIMG=d;document.getElementById('nimg-prev').innerHTML=`<img src="${d}" alt="">`});
 });
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.id==='header-profile'){e.preventDefault();tab='profile';scrollTo(0,0);render()}});
 document.addEventListener('focusin',e=>{if(e.target.id==='l-s')lendDrop()});
 document.addEventListener('click',e=>{const d=document.getElementById('l-dd');if(d&&!e.target.closest('.lsw'))d.style.display='none'});
 document.addEventListener('input',e=>{if(e.target.id==='l-s')lendDrop();if(e.target.id==='q'){Q=e.target.value;document.getElementById('sres').innerHTML=searchRes()}});
@@ -1157,10 +1211,25 @@ window.addEventListener('message',e=>{
   }
   if(e.data.type==='BOOKSHELF_PROFILE'){
     const p=e.data.data||{};
-    if(p.email){
-      if(!S.email){S.email=p.email;if(p.name)S.name=p.name;save();render();}
-      else if(S.email!==p.email){S.email=p.email;save();render();}
-    }
+    if(p.email)S.email=p.email;
+    if(p.name&&!S.name)S.name=p.name;
+    if(p.createdAt)S.createdAt=p.createdAt;
+    save();render();
+  }
+  if(e.data.type==='BOOKSHELF_ACCOUNT_UPDATE_RESULT'){
+    const p=e.data.data||{};
+    if(p.success){
+      if(p.email)S.email=p.email;
+      save();render();
+      if(p.pendingEmail)toast(APP_LANG==='en'?'Check your new email inbox and confirm the address.':'নতুন ইমেইলে পাঠানো কনফার্মেশন লিংকে ক্লিক করুন।');
+      else toast(APP_LANG==='en'?'Profile updated successfully.':'প্রোফাইলের তথ্য আপডেট হয়েছে।');
+    }else toast(p.message|| (APP_LANG==='en'?'Could not update profile.':'প্রোফাইল আপডেট করা যায়নি।'));
+  }
+  if(e.data.type==='BOOKSHELF_PASSWORD_RESULT'){
+    const p=e.data.data||{};
+    toast(p.success?(APP_LANG==='en'?'Password changed successfully.':'পাসওয়ার্ড পরিবর্তন হয়েছে.'):(p.message|| (APP_LANG==='en'?'Password could not be changed.':'পাসওয়ার্ড পরিবর্তন করা যায়নি।')));
+    const np=document.getElementById('s-new-password'),cp=document.getElementById('s-confirm-password');
+    if(p.success){if(np)np.value='';if(cp)cp.value='';}
   }
   if(e.data.type==='BOOKSHELF_LOAD'&&!_cloudLoaded){
     _cloudLoaded=true;
