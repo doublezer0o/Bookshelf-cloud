@@ -1087,7 +1087,7 @@ document.addEventListener('click',e=>{
   if(a==='gosearch'){tab='search';BID=null;finishRouteChange();scrollTo(0,0);render();return}
   if(a==='gosettings'){if(tab==='settings')tab=PREV;else{PREV=tab;tab='settings'}finishRouteChange();scrollTo(0,0);render();return}
   if(a==='openprofile'){tab='profile';scrollTo(0,0);finishRouteChange();render();return}
-  if(a==='profilehome'){tab='home';scrollTo(0,0);finishRouteChange();render();return}
+  if(a==='profilehome'){tab='home';BID=null;EB=false;PE=false;wid=null;scrollTo(0,0);finishRouteChange();render();return}
   if(a==='profileedit'){PROFILE_RETURN=tab==='profile'?'profile':'settings';tab='profile-edit';scrollTo(0,0);finishRouteChange();render();return}
   if(a==='backprofile'){tab=PROFILE_RETURN;scrollTo(0,0);render();return}
   if(a==='shuffleloan'){reminderOrder=[];render();return}
