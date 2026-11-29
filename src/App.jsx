@@ -29,7 +29,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [session, setSession] = useState(null);
-  const [isGuest, setIsGuest] = useState(() => localStorage.getItem('bookshelf_guest_mode') === 'true');
+  const [isGuest, setIsGuest] = useState(false);
 
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('');
@@ -187,7 +187,7 @@ export default function App() {
     if (error) {
       showMessage(error.message);
     } else {
-      localStorage.setItem('bookshelf_guest_mode', 'true');
+      localStorage.removeItem('bookshelf_guest_mode');
       window.location.reload();
     }
   };
@@ -213,7 +213,7 @@ export default function App() {
   }
 
   if (isGuest) {
-    return <Dashboard user={null} onLogin={() => { setIsGuest(false); localStorage.removeItem('bookshelf_guest_mode'); setAuthMode('login'); setIsLogin(true); setMessage(''); }} />;
+    return <Dashboard user={null} onLogin={() => { setIsGuest(false); setAuthMode('login'); setIsLogin(true); setMessage(''); }} />;
   }
 
   if (!authMode) {
@@ -227,7 +227,7 @@ export default function App() {
           <div className="intro-actions">
             <button type="button" className="intro-capsule intro-primary" onClick={() => { setIsLogin(false); setAuthMode('signup'); setMessage(''); }}>New user? <strong>Sign up</strong><span>›</span></button>
             <button type="button" className="intro-capsule" onClick={() => { setIsLogin(true); setAuthMode('login'); setMessage(''); }}>Already have an account? <strong>Log in</strong><span>›</span></button>
-            <button type="button" className="intro-capsule intro-guest" onClick={() => { localStorage.setItem('bookshelf_guest_mode', 'true'); setIsGuest(true); }}>Continue as guest <span>›</span></button>
+            <button type="button" className="intro-capsule intro-guest" onClick={() => { setIsGuest(true); }}>Continue as guest <span>›</span></button>
           </div>
           <p className="intro-footer">গুছিয়ে রাখুন আপনার বইয়ের জগৎ</p>
         </div>
