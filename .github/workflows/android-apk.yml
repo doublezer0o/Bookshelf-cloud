@@ -196,7 +196,7 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            ./gradlew --no-daemon assembleRelease
+            ./gradlew --no-daemon assembleRelease bundleRelease
           fi
 
       - name: Upload APKs
@@ -206,4 +206,5 @@ jobs:
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: warn
