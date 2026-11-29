@@ -553,7 +553,7 @@ html[data-theme="light"] body,
 <button class="fab" id="fab" data-act="openadd" aria-label="বই যোগ করুন">+</button>
 <div id="sheet"></div>
 <script>
-let S={books:[],wish:[],packages:[]},tab='home',wid=null,OA={},PV={},WAM=false,ACCTOPEN=false,IS_GUEST_MODE=false;
+let S={books:[],wish:[],packages:[]},tab='home',wid=null,OA={},PV={},WAM=false,ACCTOPEN=false,IS_GUEST_MODE=false,PROFILE_RETURN='settings';
 try{const r=localStorage.getItem('boighor');if(r)S=JSON.parse(r)}catch(e){}
 S.loans=(S.loans||[]).filter(l=>!l.ret);S.wish=S.wish||[];S.packages=S.packages||[];S.name=S.name||'Saiful Islam';S.email=S.email||'';let Q='',LT='',reminderLoanId=null,reminderOrder=[];
 try{const th=localStorage.getItem('boitheme');if(th)document.documentElement.dataset.theme=th}catch(e){}
@@ -746,7 +746,7 @@ function profileDetailsPage(){
   const joined=S.createdAt?new Date(S.createdAt).toLocaleDateString(APP_LANG==='en'?'en-US':'bn-BD',{year:'numeric',month:'long',day:'numeric'}):(APP_LANG==='en'?'Not available':'তথ্য নেই');
   const info=(label,value)=>`<div style="padding:12px 0;border-bottom:1px solid var(--bd)"><div class="a" style="font-size:.8rem">${label}</div><div style="font-weight:600;overflow-wrap:anywhere">${esc(value|| (APP_LANG==='en'?'Not added':'দেওয়া হয়নি'))}</div></div>`;
   return `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px">
-    <button class="b g" data-act="backprofile">← ${APP_LANG==='en'?'Back':'ফিরে যান'}</button>
+    <button class="b g" data-act="profilehome">← ${APP_LANG==='en'?'Back':'ফিরে যান'}</button>
     <div class="pt" style="margin:0">${APP_LANG==='en'?'Profile details':'প্রোফাইলের বিস্তারিত'}</div>
     <button class="b g" data-act="profileedit" aria-label="${APP_LANG==='en'?'Edit profile':'প্রোফাইল এডিট'}" title="${APP_LANG==='en'?'Edit':'এডিট'}" style="width:40px;height:40px;padding:0;display:grid;place-items:center"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>
   </div>
@@ -783,7 +783,7 @@ function profileEditPage(){
         <input type="email" id="s-email" value="${esc(S.email||'')}" placeholder="${APP_LANG==='en'?'Email address':'ইমেইল ঠিকানা'}" style="width:100%;box-sizing:border-box">
       </label>
       <label style="display:grid;gap:6px">${APP_LANG==='en'?'Phone number':'ফোন নম্বর'}
-        <input type="tel" id="s-phone" value="${esc(S.phone||'')}" placeholder="${APP_LANG==='en'?'Phone number':'ফোন নম্বর'}" style="width:100%;box-sizing:border-box">
+        <input type="text" id="s-phone" value="${esc(S.phone||'')}" placeholder="${APP_LANG==='en'?'Phone number':'ফোন নম্বর'}" style="width:100%;box-sizing:border-box">
       </label>
     </div>
     <div style="border-top:1px solid var(--bd);margin-top:20px;padding-top:16px">
@@ -1078,7 +1078,7 @@ document.addEventListener('click',e=>{
   }
   const BACK_ACTIONS=new Set(['backw','backb','backgallery','backp','closeacct','backprofile']);
   if((BACK_ACTIONS.has(a)&&a!=='backgallery'||(a==='gosettings'&&tab==='settings'))&&history.state&&history.state.bookshelf){history.back();return;}
-  const ROUTE_ACTIONS=new Set(['tab','gosearch','gosettings','openprofile','profileedit','openw','openb','openlinegallery','openphotogallery','openp','openacct']);
+  const ROUTE_ACTIONS=new Set(['tab','gosearch','gosettings','openprofile','profilehome','profileedit','openw','openb','openlinegallery','openphotogallery','openp','openacct']);
   const routeChanging=ROUTE_ACTIONS.has(a);if(routeChanging)beginRouteChange();
   const bk=S.books.find(b=>b.id===i),wk=S.wish.find(w=>w.id===i);
   const lockedBookActions=new Set(['editb','saveb','del','delheld','editprog','upd','again','settotal','finish','own','saveprice','addnote','addphoto','delnote','editnote','editphoto','togglelineadd','togglephotoadd']);
@@ -1087,8 +1087,9 @@ document.addEventListener('click',e=>{
   if(a==='gosearch'){tab='search';BID=null;finishRouteChange();scrollTo(0,0);render();return}
   if(a==='gosettings'){if(tab==='settings')tab=PREV;else{PREV=tab;tab='settings'}finishRouteChange();scrollTo(0,0);render();return}
   if(a==='openprofile'){tab='profile';scrollTo(0,0);finishRouteChange();render();return}
-  if(a==='profileedit'){tab='profile-edit';scrollTo(0,0);finishRouteChange();render();return}
-  if(a==='backprofile'){tab=tab==='profile-edit'?'profile':'settings';scrollTo(0,0);render();return}
+  if(a==='profilehome'){tab='home';scrollTo(0,0);finishRouteChange();render();return}
+  if(a==='profileedit'){PROFILE_RETURN=tab==='profile'?'profile':'settings';tab='profile-edit';scrollTo(0,0);finishRouteChange();render();return}
+  if(a==='backprofile'){tab=PROFILE_RETURN;scrollTo(0,0);render();return}
   if(a==='shuffleloan'){reminderOrder=[];render();return}
   if(a==='theme'){const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('boitheme',t)}catch(e){}updateThemeButton();return}
   if(a==='pickb'){if(!LSEL.includes(i))LSEL.push(i);lendSel();lendDrop();const si=document.getElementById('l-s');if(si)si.value='';return}
@@ -1211,8 +1212,8 @@ window.addEventListener('message',e=>{
   }
   if(e.data.type==='BOOKSHELF_PROFILE'){
     const p=e.data.data||{};
-    if(p.email)S.email=p.email;
-    if(p.name&&!S.name)S.name=p.name;
+    if(p.email){if(!S.email&&p.name)S.name=p.name;S.email=p.email;}
+    else if(p.name&&!S.name)S.name=p.name;
     if(p.createdAt)S.createdAt=p.createdAt;
     save();render();
   }
