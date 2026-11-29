@@ -26,6 +26,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [session, setSession] = useState(null);
+  const [isGuest, setIsGuest] = useState(() => localStorage.getItem('bookshelf_guest_mode') === 'true');
 
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('');
@@ -173,6 +174,8 @@ export default function App() {
       showMessage(error.message);
     } else {
       setSession(null);
+      setIsGuest(false);
+      localStorage.removeItem('bookshelf_guest_mode');
       setPassword('');
       setMessage('');
     }
@@ -196,6 +199,10 @@ export default function App() {
         onLogout={handleLogout}
       />
     );
+  }
+
+  if (isGuest) {
+    return <Dashboard user={null} onLogin={() => { setIsGuest(false); localStorage.removeItem('bookshelf_guest_mode'); setIsLogin(true); setMessage(''); }} />;
   }
 
   const switchAuth = () => {
@@ -321,6 +328,12 @@ export default function App() {
                 : 'অ্যাকাউন্ট তৈরি করুন'}
           </button>
         </form>
+
+        {isLogin && (
+          <button className="guest-button" type="button" onClick={() => { localStorage.setItem('bookshelf_guest_mode', 'true'); setIsGuest(true); setMessage(''); }}>
+            Continue as guest
+          </button>
+        )}
 
         <div className="switch-auth">
           {isLogin ? 'নতুন ব্যবহারকারী?' : 'আগে থেকেই অ্যাকাউন্ট আছে?'}
