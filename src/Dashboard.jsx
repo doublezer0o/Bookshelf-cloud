@@ -119,6 +119,50 @@ export default function Dashboard({ user, onLogout, onLogin }) {
           });
       }
 
+      if (event.data.type === 'BOOKSHELF_ACCOUNT_UPDATE') {
+        const profile = event.data.data || {};
+        try {
+          const emailChanged = !!profile.email && profile.email !== (user.email || '');
+          const update = {
+            data: {
+              ...(user.user_metadata || {}),
+              display_name: profile.name || '',
+              full_name: profile.name || ''
+            }
+          };
+          if (emailChanged) update.email = profile.email;
+          const { data, error } = await supabase.auth.updateUser(update);
+          if (error) throw error;
+          sendToBookshelf('BOOKSHELF_ACCOUNT_UPDATE_RESULT', {
+            success: true,
+            email: data?.user?.email || user.email || '',
+            pendingEmail: emailChanged && !!profile.email
+          });
+        } catch (err) {
+          sendToBookshelf('BOOKSHELF_ACCOUNT_UPDATE_RESULT', {
+            success: false,
+            message: err.message || 'প্রোফাইল আপডেট করা যায়নি।'
+          });
+        }
+      }
+
+      if (event.data.type === 'BOOKSHELF_CHANGE_PASSWORD') {
+        const nextPassword = event.data.data?.password;
+        try {
+          if (typeof nextPassword !== 'string' || nextPassword.length < 6) {
+            throw new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+          }
+          const { error } = await supabase.auth.updateUser({ password: nextPassword });
+          if (error) throw error;
+          sendToBookshelf('BOOKSHELF_PASSWORD_RESULT', { success: true });
+        } catch (err) {
+          sendToBookshelf('BOOKSHELF_PASSWORD_RESULT', {
+            success: false,
+            message: err.message || 'পাসওয়ার্ড পরিবর্তন করা যায়নি।'
+          });
+        }
+      }
+
       if (event.data.type === 'BOOKSHELF_LOGOUT') {
         onLogout?.();
       }
