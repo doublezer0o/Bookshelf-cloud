@@ -96,11 +96,20 @@ jobs:
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           xml = manifest.read_text()
-          old = 'android:icon="@mipmap/ic_launcher"'
-          new = old + ' android:roundIcon="@mipmap/ic_launcher_round"'
-          if old not in xml:
+          import re
+          app_match = re.search(r"<application\\b[^>]*>", xml)
+          if not app_match:
+              raise SystemExit("Could not find application element in AndroidManifest.xml")
+          tag = app_match.group(0)
+          icon_attr = 'android:icon="@mipmap/ic_launcher"'
+          if icon_attr not in tag:
               raise SystemExit("Could not find default launcher icon in AndroidManifest.xml")
-          manifest.write_text(xml.replace(old, new, 1))
+          round_attr = 'android:roundIcon="@mipmap/ic_launcher_round"'
+          if re.search(r'android:roundIcon="[^"]*"', tag):
+              tag = re.sub(r'android:roundIcon="[^"]*"', round_attr, tag, count=1)
+          else:
+              tag = tag.replace(icon_attr, icon_attr + ' ' + round_attr, 1)
+          manifest.write_text(xml[:app_match.start()] + tag + xml[app_match.end():])
           print("Generated round launcher icons in all five Android density folders.")
           PY
 
