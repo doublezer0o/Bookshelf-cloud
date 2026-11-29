@@ -68,7 +68,9 @@ export default function Dashboard({ user, onLogout, onLogin }) {
           if (cloudData?.data) {
             initialData = cloudData.data;
           } else {
-            initialData = event.data.data || {};
+            // Never import shared browser localStorage into a newly signed-in account.
+            // A new account starts with its own empty cloud library.
+            initialData = { books: [], wish: [], loans: [], packages: [] };
 
             const { error: saveError } = await supabase
               .from('bookshelf_app_data')
