@@ -532,16 +532,9 @@ html[data-theme="light"] body,
 @media(prefers-reduced-motion:reduce){
  .book-detail-screen,.book-detail-screen .card:first-of-type,.book-detail-screen .bk>.th{animation:none!important}
 }
-\n/* Keep the Bookshelf header comfortably below the Android status bar. */\n.hd{padding-top:calc(env(safe-area-inset-top,0px) + 50px)!important}\n</style>
+\n/* Keep the full header row below the Android status bar, including edge-to-edge WebViews. */\n.hd{padding-top:calc(env(safe-area-inset-top,0px) + 78px)!important}\n</style>
 </head>
 <body>
-<div id="app-splash" aria-label="Bookshelf অ্যাপ">
-  <div class="splash-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5c3.5-1 6.4-.35 8.5 1.6v12c-2.1-1.95-5-2.6-8.5-1.6z"/><path d="M20.5 5.5c-3.5-1-6.4-.35-8.5 1.6v12c2.1-1.95 5-2.6 8.5-1.6z"/></svg></div>
-  <div class="splash-name">Bookshelf</div>
-  <div class="splash-motto">বইয়ের পাতায়, নিজের জগতে</div>
-  <div class="splash-rule"></div>
-  <div class="splash-caption">আপনার ব্যক্তিগত বইয়ের সংগ্রহ</div>
-</div>
 <header class="hd">
   <div class="hr"><div class="logo"><span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5c3.2-.9 5.9-.3 8 1.5v12c-2.1-1.8-4.8-2.4-8-1.5z"/><path d="M20 5.5c-3.2-.9-5.9-.3-8 1.5v12c2.1-1.8 4.8-2.4 8-1.5z"/></svg></span><span>Bookshelf</span></div>
     <div class="ic"><button data-act="gosearch" aria-label="খুঁজুন"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
@@ -1260,11 +1253,7 @@ window.addEventListener('message',e=>{
   }
 });
 if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_READY',data:S},location.origin);
-// Show the opening screen briefly, then reveal the app with a soft fade.
-window.addEventListener('load',()=>setTimeout(()=>{
-  const splash=document.getElementById('app-splash');
-  if(splash){splash.classList.add('splash-hide');setTimeout(()=>splash.remove(),520)}
-},1500),{once:true});
+// Launch and resume splash is handled by the React app; no splash on auth/guest transitions.
 </script>
 </body>
 </html>
