@@ -445,3 +445,30 @@ button {
 
 .guest-button { width:100%; min-height:48px; margin-top:14px; border:1px solid #75404a; border-radius:12px; color:#f0b2b7; background:#292024; font-size:14px; font-weight:700; }
 .guest-button:active { transform:scale(0.98); }
+
+
+/* App launch splash and welcome / entry screen */
+.bookshelf-splash,.intro-page{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:32px 24px;color:#fff;background:linear-gradient(145deg,#f5223b 0%,#df102d 55%,#a90825 100%);text-align:center}
+.bookshelf-splash{flex-direction:column;gap:12px}
+.splash-mark,.intro-logo{width:92px;height:92px;margin:0 auto 8px;display:grid;place-items:center;border-radius:28px;color:#d8102e;background:#fff;box-shadow:0 12px 35px rgba(80,0,15,.2)}
+.bookshelf-splash h1{font-size:34px;letter-spacing:-1px}
+.bookshelf-splash p{color:rgba(255,255,255,.86);font-size:14px}
+.splash-loader{width:34px;height:4px;margin-top:26px;border-radius:99px;background:rgba(255,255,255,.35);overflow:hidden;position:relative}
+.splash-loader:after{content:"";position:absolute;inset:0;width:45%;border-radius:99px;background:#fff;animation:splash-progress 1s ease-in-out infinite alternate}
+@keyframes splash-progress{from{transform:translateX(0)}to{transform:translateX(125%)}}
+.intro-content{width:100%;max-width:440px}
+.intro-logo{width:104px;height:104px;margin-bottom:27px;border-radius:32px}
+.intro-kicker{display:block;margin-bottom:13px;color:rgba(255,255,255,.76);font-size:11px;font-weight:800;letter-spacing:2.5px}
+.intro-content h1{font-size:clamp(27px,7vw,36px);line-height:1.5;font-weight:800;letter-spacing:-.5px}
+.intro-description{max-width:350px;margin:15px auto 32px;color:rgba(255,255,255,.88);font-size:14px;line-height:1.95}
+.intro-actions{display:flex;flex-direction:column;gap:12px}
+.intro-capsule{width:100%;min-height:58px;padding:12px 18px;display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.48);border-radius:999px;color:#fff;background:rgba(90,0,18,.18);font-size:13px;text-align:left;box-shadow:0 5px 16px rgba(80,0,15,.12)}
+.intro-capsule strong{font-size:15px}
+.intro-capsule span{margin-left:auto;font-size:25px;line-height:1}
+.intro-capsule.intro-primary{border-color:#fff;color:#b90d29;background:#fff;justify-content:center;font-size:14px}
+.intro-capsule.intro-primary span{color:#b90d29}
+.intro-capsule.intro-guest{justify-content:center;background:rgba(70,0,15,.28);font-weight:700}
+.intro-capsule:active{transform:scale(.985)}
+.intro-footer{margin-top:30px;color:rgba(255,255,255,.7);font-size:11px;letter-spacing:.3px}
+.back-to-intro{display:block;margin:0 0 18px;border:0;color:#e6a0a8;background:transparent;font-size:13px}
+@media(max-height:700px){.intro-page{align-items:flex-start;padding-top:24px;padding-bottom:24px}.intro-logo{width:76px;height:76px;margin-bottom:15px}.intro-description{margin:10px auto 18px}.intro-actions{gap:9px}.intro-capsule{min-height:51px}.intro-footer{margin-top:18px}}
