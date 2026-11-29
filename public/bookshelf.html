@@ -28,7 +28,10 @@ h1{font-size:1.5rem;margin:4px 0 2px}
 .bar{height:9px;background:var(--tr);border-radius:9px;overflow:hidden;margin:10px 0 6px}
 .bar i{display:block;height:100%;background:var(--ac2);border-radius:9px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-input[type=text],input[type=email],input[type=password],input[type=number],input[type=date]{font:inherit;padding:8px 10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:9px;min-width:0;flex:1 1 120px}
+input[type=text],input[type=email],input[type=tel],input[type=password],input[type=number],input[type=date]{font:inherit;padding:8px 10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:9px;min-width:0;flex:1 1 120px}
+.password-field{display:flex;align-items:center;width:100%;min-width:0;border:1px solid var(--bd);background:var(--bg);border-radius:9px;overflow:hidden;min-height:40px}
+.password-field input[type=password],.password-field input[type=text]{border:0!important;outline:0;box-shadow:none;background:transparent;min-width:0;width:100%;height:40px;flex:1;padding:8px 10px}
+.password-field button{width:40px;height:40px;flex:0 0 40px;border:0;background:transparent;color:var(--mu);display:grid;place-items:center;padding:0;cursor:pointer}
 button.b{font:inherit;font-size:.88rem;padding:8px 12px;border:0;border-radius:9px;background:var(--ac);color:#fff;cursor:pointer}
 button.g{background:transparent;color:var(--mu);border:1px solid var(--bd)}
 button.d{background:transparent;color:#c0392b;border:1px solid var(--bd)}
@@ -783,7 +786,7 @@ function profileEditPage(){
         <input type="email" id="s-email" value="${esc(S.email||'')}" placeholder="${APP_LANG==='en'?'Email address':'ইমেইল ঠিকানা'}" style="width:100%;box-sizing:border-box">
       </label>
       <label style="display:grid;gap:6px">${APP_LANG==='en'?'Phone number':'ফোন নম্বর'}
-        <input type="text" id="s-phone" value="${esc(S.phone||'')}" placeholder="${APP_LANG==='en'?'Phone number':'ফোন নম্বর'}" style="width:100%;box-sizing:border-box">
+        <input type="tel" id="s-phone" value="${esc(S.phone||'')}" placeholder="${APP_LANG==='en'?'Phone number':'ফোন নম্বর'}" style="width:100%;box-sizing:border-box">
       </label>
     </div>
     <div style="border-top:1px solid var(--bd);margin-top:20px;padding-top:16px">
@@ -791,10 +794,16 @@ function profileEditPage(){
       <div class="a" style="margin-bottom:10px">${APP_LANG==='en'?'Leave blank if you do not want to change it.':'পাসওয়ার্ড পরিবর্তন করতে না চাইলে ঘর দুটি খালি রাখুন।'}</div>
       <div style="display:grid;gap:12px">
         <label style="display:grid;gap:6px">${APP_LANG==='en'?'New password':'নতুন পাসওয়ার্ড'}
-          <input type="password" id="s-new-password" autocomplete="new-password" minlength="6" placeholder="${APP_LANG==='en'?'At least 6 characters':'কমপক্ষে ৬ অক্ষর'}" style="width:100%;box-sizing:border-box">
+          <div class="password-field">
+            <input type="password" id="s-new-password" autocomplete="new-password" minlength="6" placeholder="${APP_LANG==='en'?'At least 6 characters':'কমপক্ষে ৬ অক্ষর'}">
+            <button type="button" data-password-toggle="s-new-password" aria-label="${APP_LANG==='en'?'Show password':'পাসওয়ার্ড দেখুন'}" title="${APP_LANG==='en'?'Show password':'পাসওয়ার্ড দেখুন'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
         </label>
         <label style="display:grid;gap:6px">${APP_LANG==='en'?'Confirm new password':'নতুন পাসওয়ার্ড নিশ্চিত করুন'}
-          <input type="password" id="s-confirm-password" autocomplete="new-password" minlength="6" placeholder="${APP_LANG==='en'?'Enter password again':'পাসওয়ার্ড আবার লিখুন'}" style="width:100%;box-sizing:border-box">
+          <div class="password-field">
+            <input type="password" id="s-confirm-password" autocomplete="new-password" minlength="6" placeholder="${APP_LANG==='en'?'Enter password again':'পাসওয়ার্ড আবার লিখুন'}">
+            <button type="button" data-password-toggle="s-confirm-password" aria-label="${APP_LANG==='en'?'Show password':'পাসওয়ার্ড দেখুন'}" title="${APP_LANG==='en'?'Show password':'পাসওয়ার্ড দেখুন'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
         </label>
       </div>
     </div>
@@ -1001,6 +1010,20 @@ document.addEventListener('pointermove',e=>{if(holdTimer&&Math.hypot(e.clientX-h
 function cancelHold(){clearTimeout(holdTimer);holdTimer=null;holdTarget=null}
 document.addEventListener('pointerup',cancelHold);
 document.addEventListener('pointercancel',cancelHold);
+document.addEventListener('click',e=>{
+  const toggle=e.target.closest('[data-password-toggle]');
+  if(!toggle)return;
+  e.preventDefault();e.stopPropagation();
+  const input=document.getElementById(toggle.dataset.passwordToggle);
+  if(!input)return;
+  const show=input.type==='password';
+  input.type=show?'text':'password';
+  toggle.innerHTML=show
+    ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8"/><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/></svg>'
+    : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  toggle.setAttribute('aria-label',show?(APP_LANG==='en'?'Hide password':'পাসওয়ার্ড লুকান'):(APP_LANG==='en'?'Show password':'পাসওয়ার্ড দেখুন'));
+  toggle.title=toggle.getAttribute('aria-label');
+},true);
 document.addEventListener('click',e=>{
   const close=e.target.closest('.line-view-close');
   const modal=e.target.closest('.line-view-modal');
