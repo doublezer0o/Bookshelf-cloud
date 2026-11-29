@@ -58,6 +58,7 @@ jobs:
           import android.os.Bundle;
           import android.view.View;
 
+          import androidx.core.graphics.Insets;
           import androidx.core.view.ViewCompat;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsCompat;
@@ -70,35 +71,27 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
 
-                  // Let the WebView draw behind the status bar so the page gradient
-                  // remains one continuous surface from the top edge downward.
-                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
                   getWindow().setStatusBarColor(Color.TRANSPARENT);
-                  getWindow().setNavigationBarColor(Color.TRANSPARENT);
-
+                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
                   WindowInsetsControllerCompat controller =
                       new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
                   controller.setAppearanceLightStatusBars(false);
 
-                  // Android edge-to-edge insets are not consistently exposed as CSS env()
-                  // values in WebView. Pass the real status-bar inset to the page so the
-                  // header content stays below system icons while its gradient draws behind them.
-                  View decor = getWindow().getDecorView();
-                  ViewCompat.setOnApplyWindowInsetsListener(decor, (view, insets) -> {
-                      int topInsetPx = insets.getInsets(
-                          WindowInsetsCompat.Type.statusBars() | WindowInsetsCompat.Type.displayCutout()
-                      ).top;
-                      // Android insets are physical pixels; CSS padding uses density-independent pixels.
-                      int topInsetDp = Math.round(topInsetPx / getResources().getDisplayMetrics().density);
-                      if (getBridge() != null && getBridge().getWebView() != null) {
-                          getBridge().getWebView().evaluateJavascript(
-                              "document.documentElement.style.setProperty('--native-statusbar-inset', '" + topInsetDp + "px')",
-                              null
-                          );
-                      }
-                      return insets;
+                  View content = findViewById(android.R.id.content);
+                  content.setBackgroundColor(Color.rgb(233, 21, 50));
+                  ViewCompat.setOnApplyWindowInsetsListener(content, (view, windowInsets) -> {
+                      Insets statusBars = windowInsets.getInsets(
+                          WindowInsetsCompat.Type.statusBars()
+                      );
+                      view.setPadding(
+                          view.getPaddingLeft(),
+                          statusBars.top,
+                          view.getPaddingRight(),
+                          view.getPaddingBottom()
+                      );
+                      return windowInsets;
                   });
-                  ViewCompat.requestApplyInsets(decor);
+                  ViewCompat.requestApplyInsets(content);
               }
           }
           JAVA
