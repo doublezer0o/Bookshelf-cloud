@@ -56,8 +56,11 @@ jobs:
 
           import android.graphics.Color;
           import android.os.Bundle;
+          import android.view.View;
 
+          import androidx.core.view.ViewCompat;
           import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
           import androidx.core.view.WindowInsetsControllerCompat;
 
           import com.getcapacitor.BridgeActivity;
@@ -76,6 +79,22 @@ jobs:
                   WindowInsetsControllerCompat controller =
                       new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
                   controller.setAppearanceLightStatusBars(false);
+
+                  // Android edge-to-edge insets are not consistently exposed as CSS env()
+                  // values in WebView. Pass the real status-bar inset to the page so the
+                  // header content stays below system icons while its gradient draws behind them.
+                  View decor = getWindow().getDecorView();
+                  ViewCompat.setOnApplyWindowInsetsListener(decor, (view, insets) -> {
+                      int topInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
+                      if (getBridge() != null && getBridge().getWebView() != null) {
+                          getBridge().getWebView().evaluateJavascript(
+                              "document.documentElement.style.setProperty('--native-statusbar-inset', '" + topInset + "px')",
+                              null
+                          );
+                      }
+                      return insets;
+                  });
+                  ViewCompat.requestApplyInsets(decor);
               }
           }
           JAVA
