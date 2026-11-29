@@ -96,10 +96,10 @@ jobs:
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
           build_number = int(os.environ["BUILD_NUMBER"])
-          source, count = re.subn(r'versionCode\\s+\\d+', f'versionCode {build_number + 1}', source, count=1)
+          source, count = re.subn(r'versionCode\s+\d+', f'versionCode {build_number + 1}', source, count=1)
           if count != 1:
               raise SystemExit("Could not update Android versionCode")
-          source, count = re.subn(r'versionName\\s+"[^"]+"', f'versionName "1.0.{build_number}"', source, count=1)
+          source, count = re.subn(r'versionName\s+"[^"]+"', f'versionName "1.0.{build_number}"', source, count=1)
           if count != 1:
               raise SystemExit("Could not update Android versionName")
 
@@ -117,8 +117,8 @@ jobs:
                   }
               }
               """
-              source = source.replace("    buildTypes {", signing + "\\n    buildTypes {", 1)
-              source = re.sub(r'(release\\s*\\{)', r'\\1\\n            signingConfig signingConfigs.release', source, count=1)
+              source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
+              source = re.sub(r'(release\s*\{)', r'\1\n            signingConfig signingConfigs.release', source, count=1)
               print("Persistent release signing configured.")
           else:
               print("Signing secrets not set; this run will produce only a debug APK.")
