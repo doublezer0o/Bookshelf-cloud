@@ -11,6 +11,7 @@ on:
       - "index.html"
       - "package.json"
       - "capacitor.config.json"
+      - "app-icon.png"
       - ".github/workflows/android-apk.yml"
 
 permissions:
@@ -22,14 +23,6 @@ jobs:
     steps:
       - name: Checkout Bookshelf-cloud
         uses: actions/checkout@v4
-
-      - name: Checkout original launcher icons
-        uses: actions/checkout@v4
-        with:
-          repository: doublezer0o/Boolshelf-new
-          ref: main
-          path: original-icons
-          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -60,20 +53,64 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Apply original Bookshelf launcher icons
+      - name: Generate round launcher icons from app-icon.png
         shell: bash
         run: |
-          set -e
-          for source_dir in original-icons/app/src/main/res/mipmap-*; do
-            [ -d "$source_dir" ] || continue
-            density="$(basename "$source_dir")"
-            mkdir -p "android/app/src/main/res/$density"
-            cp "$source_dir"/ic_launcher*.png "android/app/src/main/res/$density/"
-          done
-          # Use the original PNG launcher icons instead of generated adaptive icons.
-          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-          echo "Original launcher icons copied into all five density folders."
+          set -euo pipefail
+          python -m pip install --quiet Pillow
+          python - <<'PY'
+          from PIL import Image, ImageOps, ImageDraw
+          from pathlib import Path
+          import re
+
+          source = Path("app-icon.png")
+          if not source.is_file():
+              raise SystemExit("app-icon.png is missing from the repository root")
+
+          image = Image.open(source).convert("RGBA")
+          if image.width != image.height:
+              raise SystemExit(f"app-icon.png must be square; found {image.width}x{image.height}")
+
+          res = Path("android/app/src/main/res")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+
+          for folder, size in sizes.items():
+              target = res / folder
+              target.mkdir(parents=True, exist_ok=True)
+              icon = ImageOps.fit(image, (size, size), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
+              mask = Image.new("L", (size, size), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
+              icon.putalpha(ImageChops.multiply(icon.getchannel("A"), mask) if False else mask)
+              icon.save(target / "ic_launcher.png", optimize=True)
+              icon.save(target / "ic_launcher_round.png", optimize=True)
+
+          # Remove Capacitor's default adaptive/vector icons so only the uploaded artwork is used.
+          for folder in ("mipmap-anydpi-v26",):
+              p = res / folder
+              if p.exists():
+                  for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+                      (p / name).unlink(missing_ok=True)
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          app_match = re.search(r"<application\\b[^>]*>", xml)
+          if not app_match:
+              raise SystemExit("Could not find application element in AndroidManifest.xml")
+          tag = app_match.group(0)
+          tag = re.sub(r'\\s+android:roundIcon="[^"]*"', "", tag)
+          if 'android:icon="@mipmap/ic_launcher"' not in tag:
+              raise SystemExit("Could not find default launcher icon attribute in AndroidManifest.xml")
+          tag = tag.replace('android:icon="@mipmap/ic_launcher"',
+                            'android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"')
+          manifest.write_text(xml[:app_match.start()] + tag + xml[app_match.end():])
+          print("Generated round launcher icons in all five Android density folders.")
+          PY
 
       - name: Build debug APK
         working-directory: android
