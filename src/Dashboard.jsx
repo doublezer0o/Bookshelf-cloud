@@ -87,7 +87,8 @@ export default function Dashboard({ user, onLogout, onLogin }) {
 
           sendToBookshelf('BOOKSHELF_PROFILE', {
             name: accountName,
-            email: accountEmail
+            email: accountEmail,
+            createdAt: user.created_at || ''
           });
 
         } catch (err) {
