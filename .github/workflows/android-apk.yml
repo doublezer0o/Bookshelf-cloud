@@ -1,0 +1,85 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Bookshelf-cloud
+        uses: actions/checkout@v4
+
+      - name: Checkout original launcher icons
+        uses: actions/checkout@v4
+        with:
+          repository: doublezer0o/Boolshelf-new
+          ref: main
+          path: original-icons
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies and build web app
+        run: |
+          npm install
+          npm run build
+
+      - name: Generate Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply original Bookshelf launcher icons
+        shell: bash
+        run: |
+          set -e
+          for source_dir in original-icons/app/src/main/res/mipmap-*; do
+            [ -d "$source_dir" ] || continue
+            density="$(basename "$source_dir")"
+            mkdir -p "android/app/src/main/res/$density"
+            cp "$source_dir"/ic_launcher*.png "android/app/src/main/res/$density/"
+          done
+          # Use the original PNG launcher icons instead of generated adaptive icons.
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          echo "Original launcher icons copied into all five density folders."
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bookshelf-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
