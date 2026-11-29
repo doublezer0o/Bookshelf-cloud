@@ -174,8 +174,8 @@ export default function App() {
       showMessage(error.message);
     } else {
       setSession(null);
-      setIsGuest(false);
-      localStorage.removeItem('bookshelf_guest_mode');
+      setIsGuest(true);
+      localStorage.setItem('bookshelf_guest_mode', 'true');
       setPassword('');
       setMessage('');
     }
