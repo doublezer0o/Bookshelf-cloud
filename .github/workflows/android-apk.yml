@@ -118,7 +118,7 @@ jobs:
               }
               """
               source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
-              source = re.sub(r'(release\s*\{)', r'\1\n            signingConfig signingConfigs.release', source, count=1)
+              source = re.sub(r'(buildTypes\s*\{\s*release\s*\{)', r'\1\n            signingConfig signingConfigs.release', source, count=1)
               print("Persistent release signing configured.")
           else:
               print("Signing secrets not set; this run will produce only a debug APK.")
