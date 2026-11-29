@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   BookOpen,
   Mail,
@@ -13,6 +13,8 @@ import {
   isSupabaseConfigured
 } from './lib/supabase.js';
 
+import Dashboard from './Dashboard.jsx';
+
 export default function App() {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
@@ -22,8 +24,41 @@ export default function App() {
   const [password, setPassword] = useState('');
 
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [session, setSession] = useState(null);
+
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('');
+
+  useEffect(() => {
+    if (!supabase) {
+      setCheckingSession(false);
+      return;
+    }
+
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (mounted) {
+        if (error) {
+          console.error('Session error:', error);
+        }
+        setSession(data?.session ?? null);
+        setCheckingSession(false);
+      }
+    });
+
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const showMessage = (text, type = 'error') => {
     setMessage(text);
@@ -32,13 +67,10 @@ export default function App() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     setMessage('');
 
     if (!isSupabaseConfigured || !supabase) {
-      showMessage(
-        'Supabase সংযোগ পাওয়া যাচ্ছে না। Environment Variables পরীক্ষা করুন।'
-      );
+      showMessage('Supabase সংযোগ পাওয়া যাচ্ছে না।');
       return;
     }
 
@@ -67,11 +99,6 @@ export default function App() {
         });
 
         if (error) throw error;
-
-        showMessage(
-          'লগইন সফল হয়েছে! আপনার অ্যাকাউন্টে প্রবেশ করেছেন।',
-          'success'
-        );
       } else {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -86,21 +113,16 @@ export default function App() {
         if (error) throw error;
 
         if (data.session) {
-          showMessage(
-            'অ্যাকাউন্ট তৈরি হয়েছে! আপনি এখন লগইন করেছেন।',
-            'success'
-          );
+          showMessage('অ্যাকাউন্ট তৈরি হয়েছে!', 'success');
         } else {
           showMessage(
-            'অ্যাকাউন্ট তৈরি হয়েছে! আপনার ইমেইলে একটি Confirmation Link পাঠানো হয়েছে। ইমেইল যাচাই করে লগইন করুন।',
+            'অ্যাকাউন্ট তৈরি হয়েছে! ইমেইলের Confirmation Link-এ ক্লিক করে অ্যাকাউন্ট যাচাই করুন।',
             'success'
           );
         }
       }
     } catch (error) {
-      showMessage(
-        error.message || 'দুঃখিত, একটি সমস্যা হয়েছে। আবার চেষ্টা করুন।'
-      );
+      showMessage(error.message || 'একটি সমস্যা হয়েছে। আবার চেষ্টা করুন।');
     } finally {
       setLoading(false);
     }
@@ -109,13 +131,13 @@ export default function App() {
   const handleForgotPassword = async () => {
     setMessage('');
 
-    if (!isSupabaseConfigured || !supabase) {
+    if (!supabase) {
       showMessage('Supabase সংযোগ পাওয়া যাচ্ছে না।');
       return;
     }
 
     if (!email.trim()) {
-      showMessage('প্রথমে আপনার ইমেইল ঠিকানা লিখুন।');
+      showMessage('প্রথমে ইমেইল ঠিকানা লিখুন।');
       return;
     }
 
@@ -132,7 +154,7 @@ export default function App() {
       if (error) throw error;
 
       showMessage(
-        'পাসওয়ার্ড পরিবর্তনের লিংক আপনার ইমেইলে পাঠানো হয়েছে।',
+        'পাসওয়ার্ড পরিবর্তনের লিংক ইমেইলে পাঠানো হয়েছে।',
         'success'
       );
     } catch (error) {
@@ -141,6 +163,40 @@ export default function App() {
       setLoading(false);
     }
   };
+
+  const handleLogout = async () => {
+    if (!supabase) return;
+
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      showMessage(error.message);
+    } else {
+      setSession(null);
+      setPassword('');
+      setMessage('');
+    }
+  };
+
+  if (checkingSession) {
+    return (
+      <main className="auth-page">
+        <div className="auth-card" style={{ textAlign: 'center' }}>
+          <BookOpen size={36} />
+          <p style={{ marginTop: 15 }}>Bookshelf প্রস্তুত হচ্ছে...</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (session) {
+    return (
+      <Dashboard
+        user={session.user}
+        onLogout={handleLogout}
+      />
+    );
+  }
 
   const switchAuth = () => {
     setIsLogin(!isLogin);
@@ -164,7 +220,6 @@ export default function App() {
               ? 'স্বাগতম ফিরে আসায়'
               : 'নতুন অ্যাকাউন্ট তৈরি করুন'}
           </h2>
-
           <p>
             {isLogin
               ? 'আপনার ব্যক্তিগত বইয়ের জগতে প্রবেশ করুন'
@@ -176,10 +231,8 @@ export default function App() {
           {!isLogin && (
             <label className="field">
               <span>আপনার নাম</span>
-
               <div className="input-wrap">
                 <User size={19} />
-
                 <input
                   type="text"
                   placeholder="আপনার নাম লিখুন"
@@ -193,10 +246,8 @@ export default function App() {
 
           <label className="field">
             <span>ইমেইল ঠিকানা</span>
-
             <div className="input-wrap">
               <Mail size={19} />
-
               <input
                 type="email"
                 placeholder="name@example.com"
@@ -209,10 +260,8 @@ export default function App() {
 
           <label className="field">
             <span>পাসওয়ার্ড</span>
-
             <div className="input-wrap">
               <Lock size={19} />
-
               <input
                 type={showPassword ? 'text' : 'password'}
                 placeholder="পাসওয়ার্ড লিখুন"
@@ -221,18 +270,13 @@ export default function App() {
                 minLength={6}
                 required
               />
-
               <button
                 type="button"
                 className="eye-button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label="Toggle password visibility"
               >
-                {showPassword ? (
-                  <EyeOff size={19} />
-                ) : (
-                  <Eye size={19} />
-                )}
+                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
               </button>
             </div>
           </label>
@@ -252,17 +296,13 @@ export default function App() {
             <div
               role="alert"
               style={{
-                padding: '12px',
-                marginBottom: '18px',
-                borderRadius: '10px',
-                fontSize: '13px',
-                lineHeight: '1.7',
+                padding: 12,
+                marginBottom: 18,
+                borderRadius: 10,
+                fontSize: 13,
+                lineHeight: 1.7,
                 color: messageType === 'success' ? '#9ee6b2' : '#ffaaaa',
-                background:
-                  messageType === 'success' ? '#193326' : '#3a2020',
-                border: `1px solid ${
-                  messageType === 'success' ? '#326447' : '#633737'
-                }`
+                background: messageType === 'success' ? '#193326' : '#3a2020'
               }}
             >
               {message}
@@ -283,10 +323,7 @@ export default function App() {
         </form>
 
         <div className="switch-auth">
-          {isLogin
-            ? 'নতুন ব্যবহারকারী?'
-            : 'আগে থেকেই অ্যাকাউন্ট আছে?'}
-
+          {isLogin ? 'নতুন ব্যবহারকারী?' : 'আগে থেকেই অ্যাকাউন্ট আছে?'}
           <button type="button" onClick={switchAuth}>
             {isLogin ? 'Sign Up করুন' : 'Login করুন'}
           </button>
