@@ -1163,11 +1163,10 @@ document.addEventListener('click',e=>{
     if(newPassword||confirmPassword){
       if(newPassword.length<6){alert(APP_LANG==='en'?'Password must be at least 6 characters.':'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');return}
       if(newPassword!==confirmPassword){alert(APP_LANG==='en'?'Passwords do not match.':'দুটি পাসওয়ার্ড মিলছে না।');return}
-      if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_CHANGE_PASSWORD',data:{password:newPassword}},location.origin);
     }
     S.name=nextName;S.phone=nextPhone;
     if(nextEmail===S.email)S.email=nextEmail;
-    if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_ACCOUNT_UPDATE',data:{name:nextName,email:nextEmail,phone:nextPhone}},location.origin);
+    if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_ACCOUNT_UPDATE',data:{name:nextName,email:nextEmail,phone:nextPhone,password:newPassword||''}},location.origin);
     tab='profile';try{history.replaceState({bookshelf:true,route:routeSnapshot(),scroll:0},'')}catch(err){}
   }
   if(a==='openacct'){ACCTOPEN=true}
@@ -1222,16 +1221,11 @@ window.addEventListener('message',e=>{
     if(p.success){
       if(p.email)S.email=p.email;
       save();render();
-      if(p.pendingEmail)toast(APP_LANG==='en'?'Check your new email inbox and confirm the address.':'নতুন ইমেইলে পাঠানো কনফার্মেশন লিংকে ক্লিক করুন।');
-      else toast(APP_LANG==='en'?'Profile updated successfully.':'প্রোফাইলের তথ্য আপডেট হয়েছে।');
+      if(p.pendingEmail)toast(APP_LANG==='en'?'Profile updated. Confirm the new email from your inbox.':'প্রোফাইল আপডেট হয়েছে। নতুন ইমেইলে পাঠানো কনফার্মেশন লিংকে ক্লিক করুন।');
+      else toast(p.passwordChanged?(APP_LANG==='en'?'Profile and password updated.':'প্রোফাইল ও পাসওয়ার্ড পরিবর্তন হয়েছে।'):(APP_LANG==='en'?'Profile updated successfully.':'প্রোফাইলের তথ্য আপডেট হয়েছে।'));
     }else toast(p.message|| (APP_LANG==='en'?'Could not update profile.':'প্রোফাইল আপডেট করা যায়নি।'));
   }
-  if(e.data.type==='BOOKSHELF_PASSWORD_RESULT'){
-    const p=e.data.data||{};
-    toast(p.success?(APP_LANG==='en'?'Password changed successfully.':'পাসওয়ার্ড পরিবর্তন হয়েছে.'):(p.message|| (APP_LANG==='en'?'Password could not be changed.':'পাসওয়ার্ড পরিবর্তন করা যায়নি।')));
-    const np=document.getElementById('s-new-password'),cp=document.getElementById('s-confirm-password');
-    if(p.success){if(np)np.value='';if(cp)cp.value='';}
-  }
+
   if(e.data.type==='BOOKSHELF_LOAD'&&!_cloudLoaded){
     _cloudLoaded=true;
     if(e.data.data&&typeof e.data.data==='object'){
