@@ -59,9 +59,8 @@ jobs:
           set -euo pipefail
           python -m pip install --quiet Pillow
           python - <<'PY'
-          from PIL import Image, ImageOps, ImageDraw
+          from PIL import Image, ImageOps, ImageDraw, ImageChops
           from pathlib import Path
-          import re
 
           source = Path("app-icon.png")
           if not source.is_file():
@@ -86,29 +85,22 @@ jobs:
               icon = ImageOps.fit(image, (size, size), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
               mask = Image.new("L", (size, size), 0)
               ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
-              icon.putalpha(ImageChops.multiply(icon.getchannel("A"), mask) if False else mask)
+              icon.putalpha(ImageChops.multiply(icon.getchannel("A"), mask))
               icon.save(target / "ic_launcher.png", optimize=True)
               icon.save(target / "ic_launcher_round.png", optimize=True)
 
-          # Remove Capacitor's default adaptive/vector icons so only the uploaded artwork is used.
-          for folder in ("mipmap-anydpi-v26",):
-              p = res / folder
-              if p.exists():
-                  for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
-                      (p / name).unlink(missing_ok=True)
+          adaptive = res / "mipmap-anydpi-v26"
+          if adaptive.exists():
+              for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+                  (adaptive / name).unlink(missing_ok=True)
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           xml = manifest.read_text()
-          app_match = re.search(r"<application\\b[^>]*>", xml)
-          if not app_match:
-              raise SystemExit("Could not find application element in AndroidManifest.xml")
-          tag = app_match.group(0)
-          tag = re.sub(r'\\s+android:roundIcon="[^"]*"', "", tag)
-          if 'android:icon="@mipmap/ic_launcher"' not in tag:
-              raise SystemExit("Could not find default launcher icon attribute in AndroidManifest.xml")
-          tag = tag.replace('android:icon="@mipmap/ic_launcher"',
-                            'android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"')
-          manifest.write_text(xml[:app_match.start()] + tag + xml[app_match.end():])
+          old = 'android:icon="@mipmap/ic_launcher"'
+          new = old + ' android:roundIcon="@mipmap/ic_launcher_round"'
+          if old not in xml:
+              raise SystemExit("Could not find default launcher icon in AndroidManifest.xml")
+          manifest.write_text(xml.replace(old, new, 1))
           print("Generated round launcher icons in all five Android density folders.")
           PY
 
