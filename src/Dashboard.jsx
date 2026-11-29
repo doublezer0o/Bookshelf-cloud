@@ -85,7 +85,7 @@ export default function Dashboard({ user, onLogout }) {
       author: form.author.trim() || null,
       publisher: form.publisher.trim() || null,
       isbn: form.isbn.trim() || null,
-      pages: form.pages ? Number(form.pages) : null,
+      total_pages: form.pages ? Number(form.pages) : null,
       status: form.status
     };
 
@@ -117,8 +117,13 @@ export default function Dashboard({ user, onLogout }) {
     ? books
     : books.filter(book => book.status === activeFilter);
 
-  const readingCount = books.filter(book => book.status === 'reading').length;
-  const completedCount = books.filter(book => book.status === 'completed').length;
+  const readingCount = books.filter(
+    book => book.status === 'reading'
+  ).length;
+
+  const completedCount = books.filter(
+    book => book.status === 'completed'
+  ).length;
 
   const getStatusName = (status) => {
     const names = {
@@ -150,9 +155,11 @@ export default function Dashboard({ user, onLogout }) {
 
       <section className="dashboard-welcome">
         <p>আপনার ব্যক্তিগত বইয়ের জগতে স্বাগতম</p>
+
         <h1>
           হ্যালো, {user?.user_metadata?.display_name || 'পাঠক'}!
         </h1>
+
         <span>আপনার বইয়ের সংগ্রহ সাজানো শুরু করুন।</span>
       </section>
 
@@ -205,7 +212,9 @@ export default function Dashboard({ user, onLogout }) {
               <input
                 type="text"
                 value={form.title}
-                onChange={e => setForm({ ...form, title: e.target.value })}
+                onChange={e =>
+                  setForm({ ...form, title: e.target.value })
+                }
                 placeholder="বইয়ের নাম লিখুন"
                 required
               />
@@ -216,7 +225,9 @@ export default function Dashboard({ user, onLogout }) {
               <input
                 type="text"
                 value={form.author}
-                onChange={e => setForm({ ...form, author: e.target.value })}
+                onChange={e =>
+                  setForm({ ...form, author: e.target.value })
+                }
                 placeholder="লেখকের নাম"
               />
             </label>
@@ -226,7 +237,9 @@ export default function Dashboard({ user, onLogout }) {
               <input
                 type="text"
                 value={form.publisher}
-                onChange={e => setForm({ ...form, publisher: e.target.value })}
+                onChange={e =>
+                  setForm({ ...form, publisher: e.target.value })
+                }
                 placeholder="প্রকাশকের নাম"
               />
             </label>
@@ -236,7 +249,9 @@ export default function Dashboard({ user, onLogout }) {
               <input
                 type="text"
                 value={form.isbn}
-                onChange={e => setForm({ ...form, isbn: e.target.value })}
+                onChange={e =>
+                  setForm({ ...form, isbn: e.target.value })
+                }
                 placeholder="ISBN নম্বর"
               />
             </label>
@@ -247,7 +262,9 @@ export default function Dashboard({ user, onLogout }) {
                 type="number"
                 min="1"
                 value={form.pages}
-                onChange={e => setForm({ ...form, pages: e.target.value })}
+                onChange={e =>
+                  setForm({ ...form, pages: e.target.value })
+                }
                 placeholder="পৃষ্ঠা সংখ্যা"
               />
             </label>
@@ -256,7 +273,9 @@ export default function Dashboard({ user, onLogout }) {
               পড়ার অবস্থা
               <select
                 value={form.status}
-                onChange={e => setForm({ ...form, status: e.target.value })}
+                onChange={e =>
+                  setForm({ ...form, status: e.target.value })
+                }
               >
                 <option value="unread">পড়া বাকি</option>
                 <option value="reading">বর্তমানে পড়ছি</option>
@@ -281,7 +300,9 @@ export default function Dashboard({ user, onLogout }) {
 
             return (
               <button
-                className={`dashboard-menu-item ${activeFilter === item.status ? 'active' : ''}`}
+                className={`dashboard-menu-item ${
+                  activeFilter === item.status ? 'active' : ''
+                }`}
                 key={item.name}
                 onClick={() => setActiveFilter(item.status)}
               >
@@ -294,9 +315,12 @@ export default function Dashboard({ user, onLogout }) {
                 <span className="menu-count">
                   {item.status === 'all'
                     ? books.length
-                    : item.status === 'starred' || item.status === 'reminders'
+                    : item.status === 'starred' ||
+                      item.status === 'reminders'
                       ? '০'
-                      : books.filter(book => book.status === item.status).length}
+                      : books.filter(
+                          book => book.status === item.status
+                        ).length}
                 </span>
               </button>
             );
@@ -306,7 +330,9 @@ export default function Dashboard({ user, onLogout }) {
 
       <section className="dashboard-book-list">
         <h2>
-          {menuItems.find(item => item.status === activeFilter)?.name || 'আমার সব বই'}
+          {menuItems.find(
+            item => item.status === activeFilter
+          )?.name || 'আমার সব বই'}
         </h2>
 
         {loading ? (
@@ -315,7 +341,9 @@ export default function Dashboard({ user, onLogout }) {
           <div className="dashboard-empty">
             <BookOpen size={42} />
             <h3>এখানে এখনো কোনো বই নেই</h3>
-            <p>নতুন বই যোগ করে আপনার ডিজিটাল লাইব্রেরি শুরু করুন।</p>
+            <p>
+              নতুন বই যোগ করে আপনার ডিজিটাল লাইব্রেরি শুরু করুন।
+            </p>
           </div>
         ) : (
           <div className="book-list">
@@ -327,7 +355,9 @@ export default function Dashboard({ user, onLogout }) {
 
                 <div className="book-item-info">
                   <h3>{book.title}</h3>
-                  <p>{book.author || 'লেখকের নাম দেওয়া হয়নি'}</p>
+                  <p>
+                    {book.author || 'লেখকের নাম দেওয়া হয়নি'}
+                  </p>
                   <span>{getStatusName(book.status)}</span>
                 </div>
               </article>
@@ -337,8 +367,15 @@ export default function Dashboard({ user, onLogout }) {
       </section>
 
       <footer className="dashboard-footer">
-        <button><Settings size={19} /> সেটিংস</button>
-        <button><Search size={19} /> বই খুঁজুন</button>
+        <button>
+          <Settings size={19} />
+          সেটিংস
+        </button>
+
+        <button>
+          <Search size={19} />
+          বই খুঁজুন
+        </button>
       </footer>
     </main>
   );
