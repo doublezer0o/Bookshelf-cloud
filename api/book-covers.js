@@ -53,22 +53,31 @@ async function rokomari(title, author) {
     if (href.startsWith('/')) href = 'https://www.rokomari.com' + href;
     if (href.startsWith('https://www.rokomari.com/')) links.push(href);
   }
-  // If Rokomari renders its search results dynamically, query Google's public index for product pages.
+  // Search-engine index fallback: Rokomari, eBoighar and Bangladeshi publisher/store pages.
   if (!links.length) {
-    try {
-      const googleUrl = 'https://www.google.com/search?q=' +
-        encodeURIComponent('site:rokomari.com/book "' + title + '" ' + author);
-      const googleResponse = await fetch(googleUrl, {
-        headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' }
-      });
-      if (googleResponse.ok) {
-        const googleHtml = await googleResponse.text();
-        const found = googleHtml.match(/https?:[^\"'\\s<>]*www[.]rokomari[.]com[/]book[/][A-Za-z0-9_/-]+/g) || [];
-        found.forEach(function (href) {
-          if (links.length < 6 && !links.includes(href)) links.push(href);
+    const query = '("' + title + '" ' + author + ') (site:rokomari.com/book OR site:eboighar.com/bn/booksdetails OR site:axia.com.bd/books)';
+    const engines = [
+      'https://www.google.com/search?q=' + encodeURIComponent(query),
+      'https://www.bing.com/search?q=' + encodeURIComponent(query)
+    ];
+    for (const engineUrl of engines) {
+      try {
+        const engineResponse = await fetch(engineUrl, {
+          headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' }
         });
-      }
-    } catch (e) {}
+        if (!engineResponse.ok) continue;
+        const engineHtml = await engineResponse.text();
+        const found = engineHtml.match(/https?:[^"'\\s<>]+/g) || [];
+        found.forEach(function (raw) {
+          const href = raw.replace(/&amp;.*$/, '').replace(/[),.;]+$/, '');
+          const allowed = href.includes('rokomari.com/book/') ||
+            href.includes('eboighar.com/bn/booksdetails/') ||
+            href.includes('axia.com.bd/books/');
+          if (allowed && links.length < 8 && !links.includes(href)) links.push(href);
+        });
+        if (links.length) break;
+      } catch (e) {}
+    }
   }
   const pages = await Promise.all(links.map(async function (href) {
     try {
