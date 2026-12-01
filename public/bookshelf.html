@@ -736,7 +736,7 @@ function addSheet(){
   <div id="cover-search-results" class="cover-search-results"></div>
   <div class="row" style="margin-top:9px"><input type="text" id="n-pub" placeholder="প্রকাশনী (ঐচ্ছিক)"><input type="number" min="1" id="n-p" placeholder="মোট পৃষ্ঠা"><input type="number" min="0" id="n-r" placeholder="কত পৃষ্ঠা পড়েছেন"><input type="number" min="0" id="n-price" placeholder="ক্রয়মূল্য (৳, ঐচ্ছিক)"></div>
   <div class="a" style="margin-top:8px">শেলফের বইয়ের ক্ষেত্রে প্রকাশনী ও পৃষ্ঠা সংখ্যা ঐচ্ছিক।</div>
-  <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="b" data-act="add">শেলফে যোগ করুন</button></div></div>
+  <div class="row" style="margin-top:10px;justify-content:space-between"><label class="ck"><input type="checkbox" id="n-fin"> পড়া শেষ</label><button class="b" data-act="add">শেলফে যোগ করুন</button></div></div>
   <div id="package-book-form" class="hidden"><div class="pkg-panel"><div class="pkg-intro"><div class="pkg-icon">📚</div><div><div class="t">বইয়ের প্যাকেজ যোগ করুন</div><div class="a">একসাথে কেনা বইগুলোর তথ্য দিন। প্রতিটি বই আলাদা করে শেলফে যুক্ত হবে, কিন্তু দাম থাকবে পুরো প্যাকেজের একটিই।</div></div></div>
   <label class="fld">প্যাকেজের নাম<input type="text" id="pkg-name" placeholder="যেমন: হুমায়ূন আহমেদ সমগ্র — ৩ বই"></label>
   <div class="row" style="justify-content:space-between;margin-top:14px"><strong>প্যাকেজের বইগুলো</strong><span class="a" id="pkg-count">${packageCount(1)}</span></div><div id="pkg-books">${packageBookRow(1)}</div><button type="button" class="b g" data-act="addpkgbook" style="width:100%;margin-top:4px">＋ আরও একটি বই যোগ করুন</button>
@@ -1173,7 +1173,7 @@ document.addEventListener('click',e=>{
   if(a==='pickb'){if(!LSEL.includes(i))LSEL.push(i);lendSel();lendDrop();const si=document.getElementById('l-s');if(si)si.value='';return}
   if(a==='unpickb'){LSEL=LSEL.filter(x=>x!==i);lendSel();lendDrop();return}
   if(a==='add'){const t=v('n-t').trim(),tot=parseInt(v('n-p'))||0;if(!t){alert('বইয়ের নাম লিখুন');return}
-    const fin=confirm('বইটি কি পড়া শেষ?'),pr=parseFloat(v('n-price'));
+    const fin=document.getElementById('n-fin').checked,pr=parseFloat(v('n-price'));
     S.books.push({id:id(),title:t,author:v('n-a').trim(),publisher:v('n-pub').trim(),total:tot,read:fin?tot:Math.min(tot,parseInt(v('n-r'))||0),fin:fin||undefined,cover:COVER||undefined,owned:true,price:!isNaN(pr)?pr:undefined,boughtAt:!isNaN(pr)?today():undefined});COVER='';AM=false;if(fin)tab='done'}
   if(a==='addpkgbook'){const box=document.getElementById('pkg-books');const n=box.querySelectorAll('.pkg-row').length+1;box.insertAdjacentHTML('beforeend',APP_LANG==='en'?tr(packageBookRow(n)):packageBookRow(n));document.getElementById('pkg-count').textContent=packageCount(n);return}
   if(a==='removepkgbook'){const row=el.closest('.pkg-row');if(row)row.remove();document.querySelectorAll('#pkg-books .pkg-row').forEach((r,k)=>{r.querySelector('strong').textContent=APP_LANG==='en'?'Book '+(k+1):'বই '+bn(k+1);const rm=r.querySelector('[data-act="removepkgbook"]');if(rm)rm.style.display=k===0?'none':''});const n=document.querySelectorAll('#pkg-books .pkg-row').length;document.getElementById('pkg-count').textContent=packageCount(n);return}
