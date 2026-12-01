@@ -874,16 +874,13 @@ function setLanguage(lang){APP_LANG=lang;document.documentElement.lang=lang;try{
 function profileDetailsPage(){
   const joined=S.createdAt?new Date(S.createdAt).toLocaleDateString(APP_LANG==='en'?'en-US':'bn-BD',{year:'numeric',month:'long',day:'numeric'}):(APP_LANG==='en'?'Not available':'তথ্য নেই');
   const info=(label,value)=>`<div style="padding:12px 0;border-bottom:1px solid var(--bd)"><div class="a" style="font-size:.8rem">${label}</div><div style="font-weight:600;overflow-wrap:anywhere">${esc(value|| (APP_LANG==='en'?'Not added':'দেওয়া হয়নি'))}</div></div>`;
-  return `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px">
-    <button class="b g" data-act="profilehome">← ${APP_LANG==='en'?'Back':'ফিরে যান'}</button>
-    <div class="pt" style="margin:0">${APP_LANG==='en'?'Profile details':'প্রোফাইলের বিস্তারিত'}</div>
-    <button class="b g" data-act="profileedit" aria-label="${APP_LANG==='en'?'Edit profile':'প্রোফাইল এডিট'}" title="${APP_LANG==='en'?'Edit':'এডিট'}" style="width:40px;height:40px;padding:0;display:grid;place-items:center"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>
-  </div>
+  return `<div class="pt" style="margin:0 0 14px;text-align:center">${APP_LANG==='en'?'Profile details':'প্রোফাইলের বিস্তারিত'}</div>
   <div class="card sp">
     <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 18px">
       <div class="av" style="width:96px;height:96px">${S.photo?`<img src="${S.photo}" alt="">`:AVSVG}</div>
       <div class="pt" style="margin:0">${esc(S.name||'')}</div>
       <div class="a">${APP_LANG==='en'?'Bookshelf account':'Bookshelf অ্যাকাউন্ট'}</div>
+      <button class="b" data-act="profileedit" style="border-radius:999px;padding:9px 24px;margin-top:6px">${APP_LANG==='en'?'Edit profile':'প্রোফাইল এডিট'}</button>
     </div>
     ${info(APP_LANG==='en'?'Full name':'নাম',S.name)}
     ${info(APP_LANG==='en'?'Email address':'ইমেইল ঠিকানা',S.email)}
@@ -893,10 +890,7 @@ function profileDetailsPage(){
 }
 
 function profileEditPage(){
-  return `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px">
-    <button class="b g" data-act="backprofile">← ${APP_LANG==='en'?'Back':'ফিরে যান'}</button>
-    <div class="pt" style="margin:0">${APP_LANG==='en'?'Edit profile':'প্রোফাইল এডিট'}</div>
-  </div>
+  return `<div class="pt" style="margin:0 0 14px;text-align:center">${APP_LANG==='en'?'Edit profile':'প্রোফাইল এডিট'}</div>
   <div class="card sp">
     <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:18px">
       <div class="av" style="width:88px;height:88px">${S.photo?`<img src="${S.photo}" alt="">`:AVSVG}</div>
@@ -936,30 +930,13 @@ function profileEditPage(){
     <div class="row" style="margin-top:16px">
       <button class="b" data-act="saveprofile" style="width:100%">${APP_LANG==='en'?'Save changes':'পরিবর্তন সংরক্ষণ'}</button>
     </div>
+    ${!IS_GUEST_MODE?`<div style="margin-top:24px;padding-top:18px;border-top:1px solid var(--bd)"><button class="b d" data-act="cloudlogout" style="width:100%;border-radius:999px;background:#c62828;color:#fff;border:0">${APP_LANG==='en'?'Log out':'লগআউট'}</button></div>`:''}
   </div>`;
 }
 
 function settingsPage(){
-  return `<div class="card sp"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px"><div><div class="a" style="font-weight:600">Language / ভাষা</div><div class="a">ভাষা পরিবর্তন</div></div><label class="lang-switch"><span>বাংলা</span><input type="checkbox" id="lang-toggle" data-act="langtoggle" ${APP_LANG==='en'?'checked':''}><span class="lang-track"></span><span>English</span></label></div><div class="a" style="font-weight:600">${APP_LANG==='en'?'Profile':'প্রোফাইল'}</div>
-  ${IS_GUEST_MODE ? `
-    <div class="row" style="justify-content:space-between;align-items:center;margin:10px 0 4px">
-      <div class="row" style="align-items:center;gap:12px">
-        <div class="av" style="width:56px;height:56px">${AVSVG}</div>
-        <div style="font-weight:600">${APP_LANG==='en'?'Guest user':'গেস্ট ব্যবহারকারী'}</div>
-      </div>
-      <button class="b" data-act="guestlogin">${APP_LANG==='en'?'Login':'লগইন'}</button>
-    </div>
-  ` : `
-    <div class="row" style="justify-content:space-between;align-items:center;margin:10px 0 4px">
-      <div class="row" style="align-items:center;gap:12px">
-        <div class="av" style="width:56px;height:56px">${S.photo?`<img src="${S.photo}" alt="">`:AVSVG}</div>
-        <div><div style="font-weight:600">${esc(S.name||'')}</div><div class="a">${esc(S.email||'')}</div></div>
-      </div>
-      <button class="b g" data-act="profileedit">${APP_LANG==='en'?'Edit':'এডিট'}</button>
-    </div>
-    <div class="row" style="margin-top:16px"><button class="b d" data-act="cloudlogout" style="width:100%">${APP_LANG==='en'?'Log out of account':'অ্যাকাউন্ট থেকে লগআউট'}</button></div>
-  ` }  </div>
-  ${(USER_ROLE==='super_admin'||USER_ROLE==='admin')?`<section class="card" style="margin-top:12px"><div class="pt">${USER_ROLE==='super_admin'?'Super Admin':'Admin Panel'}</div><div class="a">ব্যবহারকারী, নোটিশ ও বইয়ের সাজেশন পরিচালনা</div><button class="b" data-act="openadmin" style="margin-top:10px;width:100%">${USER_ROLE==='super_admin'?'Super Admin Panel':'Admin Panel'}</button></section>`:''}<section style="margin-top:12px"><div class="pt">খরচ</div>${monthlyExpenseSummary()}</section>${ACCTOPEN?`<div class="ov expense-overlay" data-act="closeacct"><div class="sh expense-sheet"><div class="row" style="justify-content:space-between;align-items:center"><div class="pt" style="margin:0">খরচের বিস্তারিত</div><button class="b g" data-act="closeacct">✕</button></div>${acctPage()}</div></div>`:'' }
+  return `<div class="card sp"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px"><div><div class="a" style="font-weight:600">Language / ভাষা</div><div class="a">ভাষা পরিবর্তন</div></div><label class="lang-switch"><span>বাংলা</span><input type="checkbox" id="lang-toggle" data-act="langtoggle" ${APP_LANG==='en'?'checked':''}><span class="lang-track"></span><span>English</span></label></div></div>
+  <section style="margin-top:12px"><div class="pt">খরচ</div>${monthlyExpenseSummary()}</section>${ACCTOPEN?`<div class="ov expense-overlay" data-act="closeacct"><div class="sh expense-sheet"><div class="row" style="justify-content:space-between;align-items:center"><div class="pt" style="margin:0">খরচের বিস্তারিত</div><button class="b g" data-act="closeacct">✕</button></div>${acctPage()}</div></div>`:'' }
   <section class="about-app" aria-label="ডেভেলপার ও কপিরাইট তথ্য">
     <div class="about-head"><span class="about-icon">✦</span><div><div class="about-title">About Bookshelf</div><div class="a">অ্যাপ সম্পর্কিত তথ্য</div></div></div>
     <div class="about-row"><span class="about-label">ডেভেলপার</span><strong>Saiful Islam</strong></div>
@@ -971,6 +948,8 @@ function settingsPage(){
   </section>`;
 }
 
+  `;
+}
 function wishDetail(w){
   const all=[];w.editions.forEach(e=>e.offers.forEach(o=>all.push({p:e.publisher,site:o.site,price:o.price})));
   all.sort((a,b)=>a.price-b.price);
@@ -1241,9 +1220,9 @@ document.addEventListener('click',e=>{
   if(a==='openadmin'){if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_OPEN_SUPER_ADMIN'},location.origin);return}
   if(a==='noticeback'){if(history.state&&history.state.bookshelf)history.back();else{NOTICE_DETAIL=null;render()}return}
   if(a==='gosettings'){if(tab==='settings')tab=PREV;else{PREV=tab;tab='settings'}finishRouteChange();scrollTo(0,0);render();return}
-  if(a==='openprofile'){tab='profile';scrollTo(0,0);finishRouteChange();render();return}
-  if(a==='profilehome'){tab='home';BID=null;EB=false;PE=false;wid=null;scrollTo(0,0);finishRouteChange();render();return}
-  if(a==='profileedit'){PROFILE_RETURN=tab==='profile'?'profile':'settings';tab='profile-edit';scrollTo(0,0);finishRouteChange();render();return}
+  if(a==='openprofile'){if(tab==='profile'){if(history.state&&history.state.bookshelf)history.back();else{tab=PROFILE_RETURN||'home';render()}return}if(tab==='profile-edit'){tab='profile';render();return}PROFILE_RETURN=tab;tab='profile';scrollTo(0,0);finishRouteChange();render();return}
+  if(a==='profilehome'){tab=PROFILE_RETURN||'home';BID=null;EB=false;PE=false;wid=null;scrollTo(0,0);finishRouteChange();render();return}
+  if(a==='profileedit'){if(tab!=='profile'&&tab!=='profile-edit')PROFILE_RETURN=tab;tab='profile-edit';scrollTo(0,0);finishRouteChange();render();return}
   if(a==='backprofile'){tab=PROFILE_RETURN;scrollTo(0,0);render();return}
   if(a==='shuffleloan'){reminderOrder=[];render();return}
   if(a==='theme'){const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('boitheme',t)}catch(e){}updateThemeButton();return}
