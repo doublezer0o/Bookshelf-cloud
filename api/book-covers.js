@@ -40,18 +40,30 @@ async function openLibrary(title, author) {
 }
 async function bingImages(title, author) {
   const query = [title, author, 'book cover'].filter(Boolean).join(' ');
-  const response = await fetch('https://www.bing.com/images/search?q=' + encodeURIComponent(query), {
-    headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' }
-  });
-  if (!response.ok) return [];
-  const html = await response.text();
+  const urls = [
+    'https://www.bing.com/images/async?q=' + encodeURIComponent(query) + '&first=1&count=35&adlt=off',
+    'https://www.bing.com/images/search?q=' + encodeURIComponent(query)
+  ];
+  let html = '';
+  for (const searchUrl of urls) {
+    try {
+      const response = await fetch(searchUrl, {
+        headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' }
+      });
+      if (response.ok) {
+        html = await response.text();
+        if (html.includes('murl') || html.includes('iusc')) break;
+      }
+    } catch (e) {}
+  }
   const output = [];
   const add = function (url, caption) {
     if (!url || !(url.startsWith('https://') || url.startsWith('http://'))) return;
+    const relevance = Math.max(score(title, caption || ''), author ? score(author, caption || '') : 0);
+    if (relevance < 0.12) return;
     if (output.some(function (item) { return item.url === url; })) return;
     output.push({ url: url, title: caption || title, source: 'Bing Images' });
   };
-  // Bing currently embeds image metadata in HTML-escaped JSON inside m="...".
   const blocks = html.match(/m="[^"]+"/g) || [];
   for (const block of blocks) {
     try {
@@ -61,7 +73,6 @@ async function bingImages(title, author) {
     } catch (e) {}
     if (output.length >= 15) break;
   }
-  // Also support older Bing markup where murl is emitted as a plain JSON field.
   if (!output.length) {
     const matches = html.match(/"murl":"[^"]+"/g) || [];
     for (const match of matches) {
