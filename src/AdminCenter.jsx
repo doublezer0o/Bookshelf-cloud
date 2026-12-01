@@ -56,6 +56,17 @@ export default function AdminCenter({ user }) {
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    const handleOpenNotifications = (event) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type !== 'BOOKSHELF_OPEN_NOTIFICATIONS') return;
+      setOpen(true);
+      load();
+    };
+    window.addEventListener('message', handleOpenNotifications);
+    return () => window.removeEventListener('message', handleOpenNotifications);
+  }, [load]);
+
   const publishNotification = async (event) => {
     event.preventDefault();
     if (!title.trim()) return;
@@ -128,10 +139,6 @@ export default function AdminCenter({ user }) {
 
   return (
     <>
-      <button type="button" onClick={() => { setOpen(!open); if (!open) load(); }}
-        style={{ position: 'fixed', right: 14, top: 12, zIndex: 10001, border: 0, borderRadius: 22, padding: '9px 13px', background: '#242424', color: '#fff', boxShadow: '0 3px 14px #0002', cursor: 'pointer', fontWeight: 700 }}>
-        {open ? 'বন্ধ করুন' : '🔔 নোটিফিকেশন'}
-      </button>
       {open && <section style={panel}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <strong style={{ fontSize: 17 }}>নোটিফিকেশন সেন্টার</strong>
