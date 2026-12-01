@@ -199,8 +199,13 @@ export default function AdminCenter({ user }) {
       {adminPage==='books'&&<div style={{marginTop:18}}><strong>প্রকাশিত বইয়ের সাজেশন</strong>
         {books.map(book=><article key={book.id} style={card}><strong>{book.title}</strong>{book.author&&<div style={muted}>লেখক: {book.author}</div>}{book.cover_url&&<img src={book.cover_url} alt="" style={{width:90,aspectRatio:'2/3',objectFit:'cover',marginTop:8,borderRadius:8}}/>}<button style={{...action,background:'#a33',marginTop:8}} onClick={()=>removeBook(book.id)}>মুছুন</button></article>)}
       </div>}
-      {adminPage==='admins'&&isSuper&&<div style={{marginTop:18}}><strong>Admin নিয়ন্ত্রণ</strong>{profilesBusy&&<p style={muted}>তালিকা লোড হচ্ছে…</p>}<p style={muted}>শুধু Super Admin Admin নিয়োগ বা বাতিল করতে পারবেন।</p>
-        {profiles.filter(p=>p.id!==user.id&&p.role!=='super_admin').map(person=><div key={person.id} style={{...card,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><div style={{minWidth:0,overflowWrap:'anywhere',fontSize:13}}>{person.email||'ইমেইল নেই'}<div style={muted}>{person.role==='admin'?'Admin':'সাধারণ ব্যবহারকারী'}</div></div><button style={{...action,background:person.role==='admin'?'#a33':'#276b45'}} onClick={()=>changeAdmin(person,person.role!=='admin')}>{person.role==='admin'?'বাতিল':'Admin করুন'}</button></div>)}
+      {adminPage==='admins'&&isSuper&&<div style={{marginTop:18}}>
+        <strong>নিয়োগকৃত Admin</strong>{profilesBusy&&<p style={muted}>তালিকা লোড হচ্ছে…</p>}
+        {!profilesBusy&&profiles.filter(p=>p.role==='admin').length===0&&<p style={muted}>এখনো কোনো Admin নিয়োগ করা হয়নি।</p>}
+        {profiles.filter(p=>p.role==='admin').map(person=><div key={person.id} style={{...card,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,border:'1px solid #e2a4a4'}}><div style={{minWidth:0,overflowWrap:'anywhere',fontSize:13}}>{person.email||'ইমেইল নেই'}<div style={muted}>বর্তমান Admin</div></div><button style={{...action,background:'#b42332'}} onClick={()=>changeAdmin(person,false)}>Admin বাতিল</button></div>)}
+        <div style={{height:1,background:'#ddd',margin:'18px 0'}}/>
+        <strong>নতুন Admin নিয়োগ</strong><p style={muted}>নিচের তালিকা থেকে যাকে Admin করতে চাও নির্বাচন করো।</p>
+        {profiles.filter(p=>p.id!==user.id&&p.role==='user').map(person=><div key={person.id} style={{...card,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><div style={{minWidth:0,overflowWrap:'anywhere',fontSize:13}}>{person.email||'ইমেইল নেই'}<div style={muted}>সাধারণ ব্যবহারকারী</div></div><button style={{...action,background:'#276b45'}} onClick={()=>changeAdmin(person,true)}>Admin করুন</button></div>)}
       </div>}
     </section>}
   </>;
