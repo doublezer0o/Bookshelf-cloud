@@ -1,132 +1,93 @@
-const normalize = (value = '') =>
-  String(value).toLowerCase().normalize('NFKC')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-
-function similarity(a, b) {
-  const left = new Set(normalize(a).split(/\s+/).filter(x => x.length > 1));
-  const right = new Set(normalize(b).split(/\s+/).filter(x => x.length > 1));
-  if (!left.size || !right.size) return 0;
-  let matches = 0;
-  for (const word of left) if (right.has(word)) matches++;
-  return matches / Math.max(left.size, right.size);
+function clean(value) {
+  return String(value || '').toLowerCase().normalize('NFKC')
+    .replace(/[^a-z0-9\u0980-\u09ff]+/g, ' ').trim();
 }
-
-async function getJson(url) {
-  const response = await fetch(url, {
-    headers: { Accept: 'application/json', 'User-Agent': 'BookshelfCloud/1.0' },
-    signal: AbortSignal.timeout(10000)
-  });
-  if (!response.ok) throw new Error('Source returned ' + response.status);
+function score(a, b) {
+  const x = clean(a).split(/\s+/).filter(Boolean);
+  const y = new Set(clean(b).split(/\s+/).filter(Boolean));
+  if (!x.length || !y.size) return 0;
+  let n = 0;
+  for (const word of x) if (y.has(word)) n++;
+  return n / Math.max(new Set(x).size, y.size);
+}
+async function json(url) {
+  const response = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
   return response.json();
 }
-
-async function searchGoogleBooks(title, author) {
+async function googleBooks(title, author) {
   const q = 'intitle:' + title + (author ? ' inauthor:' + author : '');
-  const data = await getJson('https://www.googleapis.com/books/v1/volumes?q=' +
+  const data = await json('https://www.googleapis.com/books/v1/volumes?q=' +
     encodeURIComponent(q) + '&maxResults=20&printType=books');
-  return (data.items || []).flatMap(item => {
+  return (data.items || []).map(function (item) {
     const info = item.volumeInfo || {};
     const images = info.imageLinks || {};
-    const image = images.thumbnail || images.medium || images.smallThumbnail;
-    if (!image) return [];
-    if (similarity(title, info.title || '') < 0.28) return [];
-    if (author && similarity(author, (info.authors || []).join(' ')) < 0.15) return [];
-    return [{ url: image.replace(/^http:/, 'https:'), title: info.title || title, source: 'Google Books' }];
-  });
+    const url = images.thumbnail || images.medium || images.smallThumbnail;
+    if (!url || score(title, info.title) < 0.25) return null;
+    if (author && score(author, (info.authors || []).join(' ')) < 0.12) return null;
+    return { url: url.replace(/^http:/, 'https:'), title: info.title || title, source: 'Google Books' };
+  }).filter(Boolean);
 }
-
-async function searchOpenLibrary(title, author) {
-  const params = new URLSearchParams({ title, limit: '20', fields: 'title,author_name,cover_i' });
+async function openLibrary(title, author) {
+  const params = new URLSearchParams({ title: title, limit: '20', fields: 'title,author_name,cover_i' });
   if (author) params.set('author', author);
-  const data = await getJson('https://openlibrary.org/search.json?' + params);
-  return (data.docs || []).flatMap(doc => {
-    if (!doc.cover_i || similarity(title, doc.title || '') < 0.25) return [];
-    if (author && similarity(author, (doc.author_name || []).join(' ')) < 0.12) return [];
-    return [{ url: 'https://covers.openlibrary.org/b/id/' + doc.cover_i + '-L.jpg', title: doc.title || title, source: 'Open Library' }];
-  });
+  const data = await json('https://openlibrary.org/search.json?' + params.toString());
+  return (data.docs || []).map(function (doc) {
+    if (!doc.cover_i || score(title, doc.title) < 0.22) return null;
+    if (author && score(author, (doc.author_name || []).join(' ')) < 0.10) return null;
+    return { url: 'https://covers.openlibrary.org/b/id/' + doc.cover_i + '-L.jpg', title: doc.title || title, source: 'Open Library' };
+  }).filter(Boolean);
 }
-
-function metaContent(html, property) {
-  const escaped = property.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const patterns = [
-    new RegExp(`<meta[^>]+property=["']${escaped}["'][^>]+content=["']([^"']+)`, 'i'),
-    new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+property=["']${escaped}["']`, 'i')
-  ];
-  for (const pattern of patterns) {
-    const match = html.match(pattern);
-    if (match) return match[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"');
-  }
-  return '';
-}
-
-async function searchRokomari(title, author) {
-  const query = [title, author].filter(Boolean).join(' ');
-  const searchUrl = 'https://www.rokomari.com/search?term=' + encodeURIComponent(query);
-  const response = await fetch(searchUrl, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; BookshelfCoverSearch/1.0)',
-      Accept: 'text/html'
-    },
-    redirect: 'follow',
-    signal: AbortSignal.timeout(12000)
+async function rokomari(title, author) {
+  const q = [title, author].filter(Boolean).join(' ');
+  const response = await fetch('https://www.rokomari.com/search?term=' + encodeURIComponent(q), {
+    headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' }
   });
-  if (!response.ok) throw new Error('Rokomari search returned ' + response.status);
+  if (!response.ok) return [];
   const html = await response.text();
-  const hrefs = [...html.matchAll(/href=["']((?:https?:\\/\\/www\\.rokomari\\.com)?\\/book\\/[^"'?#]+)["']/gi)]
-    .map(match => match[1].startsWith('http') ? match[1] : 'https://www.rokomari.com' + match[1]);
-  const pages = [...new Set(hrefs)].slice(0, 8);
-  const results = await Promise.all(pages.map(async pageUrl => {
+  const links = [];
+  const re = /href=["']([^"']*\/book\/[^"'?#]+)["']/gi;
+  let match;
+  while ((match = re.exec(html)) && links.length < 6) {
+    let href = match[1];
+    if (href.startsWith('/')) href = 'https://www.rokomari.com' + href;
+    if (href.startsWith('https://www.rokomari.com/')) links.push(href);
+  }
+  const pages = await Promise.all(links.map(async function (href) {
     try {
-      const page = await fetch(pageUrl, {
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BookshelfCoverSearch/1.0)' },
-        signal: AbortSignal.timeout(10000)
-      });
+      const page = await fetch(href, { headers: { 'User-Agent': 'Mozilla/5.0' } });
       if (!page.ok) return null;
-      const pageHtml = await page.text();
-      const image = metaContent(pageHtml, 'og:image') ||
-        (pageHtml.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)/i) || [])[1];
-      const pageTitle = metaContent(pageHtml, 'og:title') ||
-        (pageHtml.match(/<title[^>]*>([^<]+)/i) || [])[1] || title;
-      const plain = pageTitle.replace(/&amp;/g, '&');
-      if (!image || similarity(title, plain) < 0.22) return null;
-      return { url: image, title: plain, source: 'Rokomari' };
-    } catch (_) { return null; }
+      const body = await page.text();
+      const imageMatch = body.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i) ||
+        body.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+      const titleMatch = body.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)/i) ||
+        body.match(/<title[^>]*>([^<]+)/i);
+      if (!imageMatch || !titleMatch) return null;
+      const pageTitle = titleMatch[1].replace(/&amp;/g, '&');
+      if (score(title, pageTitle) < 0.20) return null;
+      return { url: imageMatch[1].replace(/&amp;/g, '&'), title: pageTitle, source: 'Rokomari' };
+    } catch (e) { return null; }
   }));
-  return results.filter(Boolean);
+  return pages.filter(Boolean);
 }
-
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  if (req.method === 'OPTIONS') {
-    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    return res.status(204).end();
-  }
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
-
-  const title = String(req.query.title || '').trim().slice(0, 180);
-  const author = String(req.query.author || '').trim().slice(0, 120);
+  const title = String((req.query && req.query.title) || '').trim().slice(0, 160);
+  const author = String((req.query && req.query.author) || '').trim().slice(0, 120);
   if (!title) return res.status(400).json({ error: 'Book title is required' });
-
-  const sources = await Promise.allSettled([
-    searchRokomari(title, author),
-    searchGoogleBooks(title, author),
-    searchOpenLibrary(title, author)
+  const found = await Promise.allSettled([
+    rokomari(title, author), googleBooks(title, author), openLibrary(title, author)
   ]);
-  const all = sources.flatMap(result => result.status === 'fulfilled' ? result.value : []);
-  const unique = [];
+  const results = [];
   const seen = new Set();
-  for (const item of all) {
-    if (!item?.url || !/^https:\/\//i.test(item.url) || seen.has(item.url)) continue;
-    seen.add(item.url);
-    unique.push(item);
-  }
-  return res.status(200).json({
-    results: unique.slice(0, 18),
-    sources: sources.map((result, index) => ({
-      name: ['Rokomari', 'Google Books', 'Open Library'][index],
-      ok: result.status === 'fulfilled'
-    }))
+  found.forEach(function (result) {
+    if (result.status !== 'fulfilled') return;
+    result.value.forEach(function (item) {
+      if (!item || !item.url || !item.url.startsWith('https://') || seen.has(item.url)) return;
+      seen.add(item.url);
+      results.push(item);
+    });
   });
+  return res.status(200).json({ results: results.slice(0, 18) });
 }
