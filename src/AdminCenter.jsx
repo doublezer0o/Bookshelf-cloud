@@ -38,7 +38,7 @@ export default function AdminCenter({ user }) {
   useEffect(()=>{
     if(adminPage!=='admins'||!isSuper||profilesLoaded||!supabase)return;
     let active=true;setProfilesBusy(true);
-    supabase.from('profiles').select('id,email,role').order('created_at',{ascending:false}).limit(100)
+    supabase.from('profiles').select('id,email,role').order('created_at',{ascending:false}).limit(300)
       .then(({data,error})=>{if(!active)return;if(!error){setProfiles(data||[]);setProfilesLoaded(true);}setProfilesBusy(false);});
     return()=>{active=false;};
   },[adminPage,isSuper,profilesLoaded]);
@@ -91,7 +91,7 @@ export default function AdminCenter({ user }) {
     if(error){setBusy(false);setNotice(error.message);return;}
     const suggestionBody=[author.trim()?('লেখক: '+author.trim()):'',description.trim()].filter(Boolean).join('\n');
     const {error:noticeError}=await supabase.from('notifications').insert({
-      kind:'announcement',title:bookHeadline.trim(),body:suggestionBody||bookTitle.trim(),
+      kind:'announcement',title:bookHeadline.trim(),body:'BOOKSHELF_BOOK::'+JSON.stringify({title:bookTitle.trim(),author:author.trim(),description:description.trim()}),
       image_url:coverUrl.trim()||null,is_published:true,created_by:user.id,
       expires_at:new Date(Date.now()+3*86400000).toISOString(),min_app_version:null
     });
@@ -127,7 +127,7 @@ export default function AdminCenter({ user }) {
   const dismiss=async(id)=>{
     const {error}=await supabase.from('user_notification_dismissals').upsert({user_id:user.id,notification_id:id},{onConflict:'user_id,notification_id'});
     if(error){setNotice(error.message);return;}
-    setDismissed(old=>[...old,id]);if(detail?.id===id)setDetail(null);
+    setDismissed(old=>[...old,id]);setDetail(null);
   };
   const removeBook=async(id)=>{
     if(!window.confirm('এই বইয়ের সাজেশনটি মুছবেন?'))return;
@@ -137,7 +137,8 @@ export default function AdminCenter({ user }) {
   const changeAdmin=async(person,makeAdmin)=>{
     const {error}=await supabase.rpc('set_admin_role',{target_user_id:person.id,make_admin:makeAdmin});
     if(error){setNotice(error.message);return;}
-    setNotice(makeAdmin?'Admin করা হয়েছে।':'Admin ক্ষমতা বাতিল হয়েছে।');await load();
+    setNotice(makeAdmin?'Admin করা হয়েছে।':'Admin ক্ষমতা বাতিল হয়েছে।');
+    const {data}=await supabase.from('profiles').select('id,email,role').order('created_at',{ascending:false}).limit(300);setProfiles(data||[]);setProfilesLoaded(true);await load();
   };
 
   const visibleItems=items.filter(x=>!dismissed.includes(x.id));
