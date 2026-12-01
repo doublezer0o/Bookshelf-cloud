@@ -145,7 +145,7 @@ export default function AdminCenter({ user }) {
   const close=()=>{setMode('');setDetail(null);setAdminPage('menu');};
   return <>
     {mode==='notifications'&&<section style={panel}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><strong style={{fontSize:19}}>নোটিফিকেশন</strong><button style={{...action,padding:'8px 13px',borderRadius:999}} onClick={close} aria-label="নোটিফিকেশন বন্ধ" title="নোটিফিকেশন বন্ধ">🔔</button></div>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><strong style={{fontSize:19}}>নোটিফিকেশন</strong>{detail?<button style={{...action,padding:'8px 14px',borderRadius:999,background:'#b42332'}} onClick={()=>dismiss(detail.id)} aria-label="নোটিফিকেশন মুছুন">🗑 মুছুন</button>:<button style={{...action,padding:'8px 13px',borderRadius:999}} onClick={close} aria-label="নোটিফিকেশন বন্ধ" title="নোটিফিকেশন বন্ধ">🔔</button>}</div>
       {notice&&<p style={{fontSize:13,color:'#236b3a'}}>{notice}</p>}
       {detail?<div style={{marginTop:12}}>
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
