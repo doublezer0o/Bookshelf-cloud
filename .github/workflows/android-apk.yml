@@ -126,7 +126,7 @@ jobs:
               }
 
               @Override
-              protected void onResume() {
+              public void onResume() {
                   super.onResume();
                   mainHandler.postDelayed(this::checkCompletedDownload, 500);
               }
