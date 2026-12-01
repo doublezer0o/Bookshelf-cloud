@@ -69,6 +69,7 @@ jobs:
           import android.os.Looper;
           import android.provider.Settings;
           import android.view.View;
+          import android.view.MotionEvent;
           import android.view.Gravity;
           import android.view.ViewGroup;
           import android.graphics.Typeface;
@@ -158,6 +159,13 @@ jobs:
                               mainHandler.postDelayed(this::waitForHomeDashboard, 500);
                           }
                       });
+              }
+
+              // Block multi-finger pinch gestures at the Activity level as a final safeguard.
+              @Override
+              public boolean dispatchTouchEvent(MotionEvent event) {
+                  if (event.getPointerCount() > 1) return true;
+                  return super.dispatchTouchEvent(event);
               }
 
               @Override
