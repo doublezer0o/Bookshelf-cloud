@@ -301,8 +301,8 @@ jobs:
           for permission in permissions:
               name = re.search(r'android:name="([^"]+)"', permission).group(1)
               if name not in xml:
-                  xml = re.sub(r'(<manifest\\b[^>]*>)',
-                      lambda match: match.group(1) + '\\n' + permission, xml, count=1)
+                  xml = re.sub(r'(<manifest\b[^>]*>)',
+                      lambda match: match.group(1) + '\n' + permission, xml, count=1)
           manifest.write_text(xml)
           print("Added internet and APK-install permission declarations.")
           PY
