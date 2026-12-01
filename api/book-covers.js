@@ -51,7 +51,7 @@ async function bingImages(title, author) {
     try {
       const parsed = JSON.parse('{' + match + '}');
       const url = parsed.murl;
-      if (url && /^https?:\\/\\//i.test(url) && !output.some(function (item) { return item.url === url; })) {
+      if (url && (url.startsWith('https://') || url.startsWith('http://')) && !output.some(function (item) { return item.url === url; })) {
         output.push({ url: url, title: title, source: 'Bing Images' });
       }
     } catch (e) {}
