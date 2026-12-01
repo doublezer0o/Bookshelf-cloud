@@ -742,7 +742,7 @@ async function searchPackageBookCovers(button){
       const safeUrl=String(item.url||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
       const safeTitle=String(item.title||title).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
       const safeSource=String(item.source||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-      return '<button type="button" class="cover-search-item" data-pkg-cover-result="'+index+'"><img loading="lazy" referrerpolicy="no-referrer" src="'+safeUrl+'" alt="বইয়ের কভার" onerror="this.closest(\\'.cover-search-item\\').classList.add(\\'cover-image-error\\');this.alt=\\'ছবি লোড হয়নি\\'"><strong>'+safeTitle+'</strong><small>'+safeSource+'</small></button>';
+      return '<button type="button" class="cover-search-item" data-pkg-cover-result="'+index+'"><img loading="lazy" referrerpolicy="no-referrer" src="'+safeUrl+'" alt="বইয়ের কভার"><strong>'+safeTitle+'</strong><small>'+safeSource+'</small></button>';
     }).join('');
   }catch(error){
     console.error('Package book cover search failed:',error);
