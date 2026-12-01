@@ -185,7 +185,7 @@ export default function Dashboard({ user, onLogout, onLogin }) {
         background: '#f5f5f8'
       }}
     >
-      {user?.id && <AdminCenter user={user} />}
+      <AdminCenter user={user || null} />
       <iframe
         ref={frameRef}
         title="Bookshelf"
