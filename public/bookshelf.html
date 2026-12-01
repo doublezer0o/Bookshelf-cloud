@@ -936,7 +936,8 @@ function profileEditPage(){
 
 function settingsPage(){
   return `<div class="card sp"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px"><div><div class="a" style="font-weight:600">Language / ভাষা</div><div class="a">ভাষা পরিবর্তন</div></div><label class="lang-switch"><span>বাংলা</span><input type="checkbox" id="lang-toggle" data-act="langtoggle" ${APP_LANG==='en'?'checked':''}><span class="lang-track"></span><span>English</span></label></div></div>
-  <section style="margin-top:12px"><div class="pt">খরচ</div>${monthlyExpenseSummary()}</section>${ACCTOPEN?`<div class="ov expense-overlay" data-act="closeacct"><div class="sh expense-sheet"><div class="row" style="justify-content:space-between;align-items:center"><div class="pt" style="margin:0">খরচের বিস্তারিত</div><button class="b g" data-act="closeacct">✕</button></div>${acctPage()}</div></div>`:'' }
+  ${(USER_ROLE==='super_admin'||USER_ROLE==='admin')?`<section class="card" style="margin-top:12px"><div class="pt">${USER_ROLE==='super_admin'?'Super Admin':'Admin Panel'}</div><div class="a">ব্যবহারকারী, নোটিশ ও বইয়ের সাজেশন পরিচালনা</div><button class="b" data-act="openadmin" style="margin-top:10px;width:100%">${USER_ROLE==='super_admin'?'Super Admin Panel':'Admin Panel'}</button></section>`:''}
+  <section style="margin-top:12px"><div class="pt">খরচ</div>${monthlyExpenseSummary()}</section>${ACCTOPEN?\`<div class="ov expense-overlay" data-act="closeacct"><div class="sh expense-sheet"><div class="row" style="justify-content:space-between;align-items:center"><div class="pt" style="margin:0">খরচের বিস্তারিত</div><button class="b g" data-act="closeacct">✕</button></div>${acctPage()}</div></div>\`:'' }
   <section class="about-app" aria-label="ডেভেলপার ও কপিরাইট তথ্য">
     <div class="about-head"><span class="about-icon">✦</span><div><div class="about-title">About Bookshelf</div><div class="a">অ্যাপ সম্পর্কিত তথ্য</div></div></div>
     <div class="about-row"><span class="about-label">ডেভেলপার</span><strong>Saiful Islam</strong></div>
@@ -945,9 +946,11 @@ function settingsPage(){
     <div class="copyright-title">© ${new Date().getFullYear()} Bookshelf</div>
     <div class="copyright-copy">সর্বস্বত্ব সংরক্ষিত। এই অ্যাপের ডিজাইন, নাম ও কনটেন্টের স্বত্ব সংরক্ষিত। অনুমতি ছাড়া কোনো অংশের অননুমোদিত অনুলিপি, পুনঃপ্রকাশ বা বাণিজ্যিক ব্যবহার করা যাবে না।</div>
     <div class="about-version">Made with care for book lovers</div>
-  </section>`;
+  </section>\`;
 }
 
+  \`;
+}
   `;
 }
 function wishDetail(w){
