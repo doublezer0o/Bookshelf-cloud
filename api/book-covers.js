@@ -38,6 +38,27 @@ async function openLibrary(title, author) {
     return { url: 'https://covers.openlibrary.org/b/id/' + doc.cover_i + '-L.jpg', title: doc.title || title, source: 'Open Library' };
   }).filter(Boolean);
 }
+async function bingImages(title, author) {
+  const query = [title, author, 'book cover'].filter(Boolean).join(' ');
+  const response = await fetch('https://www.bing.com/images/search?q=' + encodeURIComponent(query), {
+    headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' }
+  });
+  if (!response.ok) return [];
+  const html = await response.text();
+  const matches = html.match(/"murl":"[^"]+"/g) || [];
+  const output = [];
+  for (const match of matches) {
+    try {
+      const parsed = JSON.parse('{' + match + '}');
+      const url = parsed.murl;
+      if (url && /^https?:\\/\\//i.test(url) && !output.some(function (item) { return item.url === url; })) {
+        output.push({ url: url, title: title, source: 'Bing Images' });
+      }
+    } catch (e) {}
+    if (output.length >= 15) break;
+  }
+  return output;
+}
 async function rokomari(title, author) {
   const q = [title, author].filter(Boolean).join(' ');
   const response = await fetch('https://www.rokomari.com/search?term=' + encodeURIComponent(q), {
@@ -103,7 +124,7 @@ export default async function handler(req, res) {
   const author = String((req.query && req.query.author) || '').trim().slice(0, 120);
   if (!title) return res.status(400).json({ error: 'Book title is required' });
   const found = await Promise.allSettled([
-    rokomari(title, author), googleBooks(title, author), openLibrary(title, author)
+    rokomari(title, author), bingImages(title, author), googleBooks(title, author), openLibrary(title, author)
   ]);
   const results = [];
   const seen = new Set();
