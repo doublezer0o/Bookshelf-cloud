@@ -113,7 +113,7 @@ export default function AdminCenter({ user }) {
   const close=()=>{setMode('');setDetail(null);};
   return <>
     {mode==='notifications'&&<section style={panel}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><strong style={{fontSize:19}}>নোটিফিকেশন</strong><button style={{...action,padding:'8px 13px',borderRadius:999}} onClick={close}>🔔 বন্ধ</button></div>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><strong style={{fontSize:19}}>নোটিফিকেশন</strong><button style={{...action,padding:'8px 13px',borderRadius:999}} onClick={close} aria-label="নোটিফিকেশন বন্ধ" title="নোটিফিকেশন বন্ধ">🔔</button></div>
       {notice&&<p style={{fontSize:13,color:'#236b3a'}}>{notice}</p>}
       {detail?<div style={{marginTop:12}}>
         <button style={{...action,background:'#666'}} onClick={()=>setDetail(null)}>← ফিরে যান</button>
