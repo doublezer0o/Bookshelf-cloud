@@ -56,7 +56,7 @@ export default function AdminCenter({ user }) {
           setItems(old=>[n,...old.filter(x=>x.id!==n.id)]);
           sendFrame('BOOKSHELF_NEW_NOTIFICATION',n);
         }
-      }).on('postgres_changes',{event:'INSERT',schema:'public',table:'suggested_books'},async()=>{
+      }).on('postgres_changes',{event:'*',schema:'public',table:'suggested_books'},async()=>{
         const {data}=await supabase.from('suggested_books').select('*').eq('is_published',true).order('created_at',{ascending:false});
         setBooks(data||[]);sendFrame('BOOKSHELF_SUGGESTIONS',data||[]);
       }).subscribe();
