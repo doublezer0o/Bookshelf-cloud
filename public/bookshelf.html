@@ -611,16 +611,15 @@ function editForm(b){
   return `<div class="pt">বইয়ের তথ্য এডিট</div><div class="card"><div class="row" style="margin-bottom:12px"><div class="sgc" id="ec-prev" style="flex:0 0 64px;height:90px;font-size:1.4rem">${b.cover?`<img src="${b.cover}" alt="">`:'📖'}</div><label class="b g fl">ছবি বদলান<input type="file" id="e-cover" accept="image/*"></label></div><div class="row">${fld('বইয়ের নাম',n('e-t',b.title))}${fld('লেখক',n('e-a',b.author).replace('<input','<input'))}${fld('প্রকাশনী',n('e-pub',b.publisher).replace('<input','<input'))}${fld('মোট পৃষ্ঠা',n('e-p',b.total||'','number'))}${fld('কত পৃষ্ঠা পড়েছেন',n('e-r',b.read||0,'number'))}${fld('ক্রয়মূল্য (৳)',n('e-price',typeof b.price==='number'?b.price:'','number'))}${fld('কেনার তারিখ',n('e-d',b.boughtAt||'','date'))}</div><div class="row" style="margin-top:12px;justify-content:space-between"><label class="ck"><input type="checkbox" id="e-o" ${b.owned?'checked':''}> বইটি আমার শেলফে আছে</label><div class="row"><button class="b g" data-act="cancelb">বাতিল</button><button class="b" data-act="saveb" data-id="${b.id}">সংরক্ষণ</button></div></div></div>`;
 }
 function bookDetail(b){
-  if(NGALLERY){const all=b.notes||[],items=NGALLERY==='photos'?shuffle(all.filter(n=>n.img)):shuffle(all.filter(n=>n.text&&!n.img));return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="b g" data-act="backgallery">← বইয়ের ডিটেইলসে ফিরুন</button><div class="pt" style="margin:0">${NGALLERY==='photos'?'গুরুত্বপূর্ণ ছবির গ্যালারি':'গুরুত্বপূর্ণ নোট'}</div></div>`+(items.length?(NGALLERY==='photos'?`<div class="note-gallery-grid">${items.map(n=>`<div class="nt gallery-photo"><div class="photo-caption"><div class="photo-name">${rawText(n.imageName||(APP_LANG==='en'?'Saved photo':'সংরক্ষিত ছবি'))}</div>${n.page?`<div class="photo-page">${APP_LANG==='en'?'Page':'পৃষ্ঠা'} ${esc(n.page)}</div>`:''}</div><img src="${n.img}" alt="${esc(n.imageName||(APP_LANG==='en'?'Saved photo':'সংরক্ষিত ছবি'))}" loading="lazy">${n.text?`<div class="photo-note">${esc(n.text)}</div>`:''}${BID&&!activeLoanForId(BID)?`<div class="photo-tools"><button class="b g" data-act="editphoto" data-id="${BID}" data-n="${n.id}">${APP_LANG==='en'?'Edit':'এডিট'}</button><button class="b d" data-act="delnote" data-id="${BID}" data-n="${n.id}">${APP_LANG==='en'?'Delete':'ডিলিট'}</button></div>`:''}</div>`).join('')}</div>`:items.map(n=>`<div class="nt gallery-line-card"><div class="gallery-line-actions">${BID&&!activeLoanForId(BID)?`<button class="b g" data-act="editnote" data-id="${BID}" data-n="${n.id}" title="এডিট" aria-label="এডিট">${ICO('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>')}</button><button class="b d" data-act="delnote" data-id="${BID}" data-n="${n.id}" title="ডিলিট" aria-label="ডিলিট">${ICO('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>')}</button>`:''}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${rawText(n.text)}</div>${n.page?`<div class="a" style="font-size:.76rem;margin-top:5px">পৃষ্ঠা: ${esc(n.page)}</div>`:''}</div>`).join('')):`<div class="empty">এখনও কিছু সেভ করা হয়নি।</div>`);}
+  if(NGALLERY){const all=b.notes||[],items=NGALLERY==='photos'?shuffle(all.filter(n=>n.img)):shuffle(all.filter(n=>n.text&&!n.img));return `<div class="pt" style="margin:0 0 12px">${NGALLERY==='photos'?'গুরুত্বপূর্ণ ছবির গ্যালারি':'গুরুত্বপূর্ণ নোট'}</div>`+(items.length?(NGALLERY==='photos'?`<div class="note-gallery-grid">${items.map(n=>`<div class="nt gallery-photo"><div class="photo-caption"><div class="photo-name">${rawText(n.imageName||(APP_LANG==='en'?'Saved photo':'সংরক্ষিত ছবি'))}</div>${n.page?`<div class="photo-page">${APP_LANG==='en'?'Page':'পৃষ্ঠা'} ${esc(n.page)}</div>`:''}</div><img src="${n.img}" alt="${esc(n.imageName||(APP_LANG==='en'?'Saved photo':'সংরক্ষিত ছবি'))}" loading="lazy">${n.text?`<div class="photo-note">${esc(n.text)}</div>`:''}${BID?`<div class="photo-tools"><button class="b g" data-act="editphoto" data-id="${BID}" data-n="${n.id}">${APP_LANG==='en'?'Edit':'এডিট'}</button><button class="b d" data-act="delnote" data-id="${BID}" data-n="${n.id}">${APP_LANG==='en'?'Delete':'ডিলিট'}</button></div>`:''}</div>`).join('')}</div>`:items.map(n=>`<div class="nt gallery-line-card"><div class="gallery-line-actions">${BID?`<button class="b g" data-act="editnote" data-id="${BID}" data-n="${n.id}" title="এডিট" aria-label="এডিট">${ICO('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>')}</button><button class="b d" data-act="delnote" data-id="${BID}" data-n="${n.id}" title="ডিলিট" aria-label="ডিলিট">${ICO('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>')}</button>`:''}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${rawText(n.text)}</div>${n.page?`<div class="a" style="font-size:.76rem;margin-top:5px">পৃষ্ঠা: ${esc(n.page)}</div>`:''}</div>`).join('')):`<div class="empty">এখনও কিছু সেভ করা হয়নি।</div>`);}
   const p=pct(b),i=b.id;
   const hn=b.notes&&b.notes.length,cur=activeLoanForBook(b);
-  if(EB&&!cur)return editForm(b);
-  if(cur)EB=false;
-  let h=`<div class="row detail-action-bar" style="width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;margin-bottom:12px"><div class="row" style="gap:6px;min-width:0">${cur?`<span class="tag" style="color:#d94b4b;border-color:#d94b4b">🔒 ফেরত না আসা পর্যন্ত এডিট বন্ধ</span>`:`<button class="b g" data-act="editb" data-id="${i}" aria-label="এডিট" style="display:flex;gap:6px;align-items:center">${PEN} এডিট</button><button class="b d" data-act="del" data-id="${i}" aria-label="মুছুন" style="display:flex">${ICO('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>')}</button>`}</div><div class="row detail-action-buttons" style="gap:6px;margin-left:auto;flex:0 0 auto;justify-content:flex-end"><button class="b g" data-act="togglelb" aria-label="ধার দেওয়া" style="display:flex;color:${LB||cur?'var(--ac)':'inherit'}">${ICO('<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M19 8v6M16 11h6"/>')}</button><button class="b g" data-act="togglenote" aria-label="গুরুত্বপূর্ণ লাইন" style="display:flex;color:${NT||hn?'#f5b301':'inherit'}">${ICO('<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 3 1.1-6.2L3 9.7l6.2-.9z"/>',hn?'currentColor':'none')}</button><button class="b g" data-act="backb">ফিরুন →</button></div></div>`;
+  if(EB)return editForm(b);
+  let h=`<div class="row detail-action-bar" style="width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;margin-bottom:12px"><div class="row" style="gap:6px;min-width:0"><button class="b g" data-act="editb" data-id="${i}" aria-label="এডিট" style="display:flex;gap:6px;align-items:center">${PEN} এডিট</button><button class="b d" data-act="del" data-id="${i}" aria-label="মুছুন" style="display:flex">${ICO('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>')}</button></div><div class="row detail-action-buttons" style="gap:6px;margin-left:auto;flex:0 0 auto;justify-content:flex-end"><button class="b g" data-act="togglelb" aria-label="ধার দেওয়া" style="display:flex;color:${LB||cur?'var(--ac)':'inherit'}">${ICO('<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M19 8v6M16 11h6"/>')}</button><button class="b g" data-act="togglenote" aria-label="গুরুত্বপূর্ণ লাইন" style="display:flex;color:${NT||hn?'#f5b301':'inherit'}">${ICO('<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 3 1.1-6.2L3 9.7l6.2-.9z"/>',hn?'currentColor':'none')}</button></div></div>`;
   if(LB)h+=cur?`<div class="mini"><span style="flex:1;font-size:.9rem">${rawText(cur.person)}-এর কাছে আছে · ${cur.date}</span><button data-act="ret" data-id="${cur.id}">ফেরত</button></div>`:`<div class="mini"><input type="text" id="ld-p" list="pl" placeholder="কাকে ধার দিচ্ছেন?" autocomplete="off"><button data-act="lend1" data-id="${i}" aria-label="ধার দিন">→</button></div><datalist id="pl">${people().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
   h+=`<div class="card"><div class="bk">${b.cover?`<img class="th" style="width:96px;height:134px" src="${b.cover}" alt="">`:`<div class="sgc" style="flex:0 0 96px;height:134px">📖</div>`}<div class="bx"><div class="t" style="font-size:1.2rem">${rawText(b.title)}</div><div class="a book-meta">${b.author?rawText(b.author):'লেখক অজানা'}</div>${b.publisher?`<div class="a book-meta">প্রকাশনী: ${rawText(b.publisher)}</div>`:''}<div class="a">${b.total?'মোট '+bn(b.total)+' পৃষ্ঠা':'মোট পৃষ্ঠা অজানা'}</div><div style="margin-top:6px">${b.owned?'<span class="tag" style="margin:0 6px 0 0">শেলফে আছে</span>':''}${lentOut(b)?'<span class="tag best" style="margin:0">ধার দেওয়া</span>':''}</div></div></div>`;
-  h+=`<div class="row" style="flex-wrap:nowrap;margin-top:16px;gap:10px"><div class="bar" style="flex:1;margin:0"><i style="width:${p}%"></i></div>${cur?'':`<button class="b g" data-act="editprog" data-id="${i}" aria-label="প্রোগ্রেস এডিট" style="padding:6px 9px;display:flex">${PEN}</button>`}</div><div class="a" style="margin-top:6px"><span class="pct">${bn(p)}%</span> · ${b.total?bn(b.read)+'/'+bn(b.total)+' পৃষ্ঠা পড়া হয়েছে':(b.fin?'পড়া শেষ':'মোট পৃষ্ঠা সংখ্যা জানা নেই')}</div>`;
-  if(PE&&!cur){
+  h+=`<div class="row" style="flex-wrap:nowrap;margin-top:16px;gap:10px"><div class="bar" style="flex:1;margin:0"><i style="width:${p}%"></i></div><button class="b g" data-act="editprog" data-id="${i}" aria-label="প্রোগ্রেস এডিট" style="padding:6px 9px;display:flex">${PEN}</button></div><div class="a" style="margin-top:6px"><span class="pct">${bn(p)}%</span> · ${b.total?bn(b.read)+'/'+bn(b.total)+' পৃষ্ঠা পড়া হয়েছে':(b.fin?'পড়া শেষ':'মোট পৃষ্ঠা সংখ্যা জানা নেই')}</div>`;
+  if(PE){
     h+=`<div class="row" style="margin-top:10px">`;
     if(!b.total)h+=`<input type="number" min="1" id="tp-${i}" placeholder="মোট পৃষ্ঠা"><button class="b" data-act="settotal" data-id="${i}">সংরক্ষণ</button>`;
     else h+=`<input type="number" min="0" max="${b.total}" value="${b.read}" id="pg-${i}" aria-label="বর্তমান পৃষ্ঠা"><button class="b" data-act="upd" data-id="${i}">আপডেট</button>`;
@@ -633,7 +632,7 @@ function bookDetail(b){
       <section style="margin-bottom:18px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><div class="a" style="font-weight:650">★ গুরুত্বপূর্ণ লাইন</div><div class="row" style="gap:6px"><button class="b g" data-act="openlinegallery" aria-label="সব লাইন একসাথে দেখুন" title="সব লাইন" style="display:flex;align-items:center;gap:5px;padding:5px 9px">${ICO('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}<span style="font-size:.78rem">সব লাইন</span></button>${cur?'':`<button class="b g add-note-toggle" data-act="togglelineadd" data-id="${i}" aria-label="নতুন লাইন যোগ করুন" title="নতুন লাইন যোগ করুন">${LINEADD?'−':'＋'}</button>`}</div></div>
       ${lines.length?`<div class="line-strip" aria-label="সংরক্ষিত গুরুত্বপূর্ণ লাইন">${lines.map(n=>`<div class="nt" data-full-text="${esc(n.text)}"><div class="line-preview">${rawText(n.text).replace(/\n/g,' ')}</div>${n.page?`<div class="a" style="font-size:.76rem;margin-top:5px">পৃষ্ঠা: ${esc(n.page)}</div>`:''}</div>`).join('')}</div>`:`<div class="a" style="font-size:.84rem;margin:4px 0 9px">এখনও কোনো গুরুত্বপূর্ণ লাইন সেভ করা হয়নি</div>`}
       ${LINEADD?`<div class="card note-add-form" style="padding:10px;margin-top:9px"><textarea id="n-note" rows="2" placeholder="নতুন গুরুত্বপূর্ণ লাইন লিখুন"></textarea><div class="row" style="margin-top:8px"><label class="fld">পৃষ্ঠা নম্বর<input type="text" id="n-page" placeholder="যেমন: ২৫"></label><button class="b" data-act="addnote" data-id="${i}">লাইন সেভ</button></div></div>`:''}</section>
-      <section><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><div class="a" style="font-weight:650">▧ গুরুত্বপূর্ণ ছবি</div><div class="row" style="gap:6px"><button class="b g" data-act="openphotogallery" aria-label="সব ছবি একসাথে দেখুন" title="সব ছবি" style="display:flex;align-items:center;gap:5px;padding:5px 9px">${ICO('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')}<span style="font-size:.78rem">সব ছবি</span></button>${cur?'':`<button class="b g add-note-toggle" data-act="togglephotoadd" data-id="${i}" aria-label="নতুন ছবি যোগ করুন" title="নতুন ছবি যোগ করুন">${IMGADD?'−':'＋'}</button>`}</div></div>
+      <section><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><div class="a" style="font-weight:650">▧ গুরুত্বপূর্ণ ছবি</div><div class="row" style="gap:6px"><button class="b g" data-act="openphotogallery" aria-label="সব ছবি একসাথে দেখুন" title="সব ছবি" style="display:flex;align-items:center;gap:5px;padding:5px 9px">${ICO('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')}<span style="font-size:.78rem">সব ছবি</span></button><button class="b g add-note-toggle" data-act="togglephotoadd" data-id="${i}" aria-label="নতুন ছবি যোগ করুন" title="নতুন ছবি যোগ করুন">${IMGADD?'−':'＋'}</button></div></div>
       ${photos.length?`<div class="photo-strip" aria-label="সংরক্ষিত গুরুত্বপূর্ণ ছবিগুলো">${photos.map(n=>`<div class="nt" style="width:108px;padding:6px; margin:0; flex:none"><img src="${n.img}" alt="${esc(n.imageName||(APP_LANG==='en'?'Saved photo':'সংরক্ষিত ছবি'))}" loading="lazy" style="width:94px;height:104px;object-fit:cover;margin:0 auto 5px"><div style="font-size:.78rem;font-weight:600;overflow-wrap:anywhere">${rawText(n.imageName||(APP_LANG==='en'?'Saved photo':'সংরক্ষিত ছবি'))}</div>${n.page?`<div class="a" style="font-size:.72rem">পৃষ্ঠা: ${esc(n.page)}</div>`:''}${n.text?`<div class="photo-note" style="font-size:.76rem;margin-top:3px">${esc(n.text)}</div>`:''}</div>`).join('')}</div>`:`<div class="a" style="font-size:.84rem;margin:4px 0 9px">এখনও কোনো গুরুত্বপূর্ণ ছবি সেভ করা হয়নি</div>`}
       ${IMGADD?`<div class="card note-add-form" style="padding:10px;margin-top:9px"><div class="row"><label class="fld">ছবির নাম<input type="text" id="n-imgname" placeholder="ছবির নাম (ঐচ্ছিক)"></label><label class="fld">পৃষ্ঠা নম্বর<input type="text" id="n-ph-page" placeholder="যেমন: ২৫"></label></div><textarea id="n-ph-note" rows="2" placeholder="ছবির শর্ট নোট (ঐচ্ছিক)" style="margin-top:8px"></textarea><div id="nimg-prev"></div><div class="row" style="margin-top:8px"><label class="b g fl">🖼️ গ্যালারি<input type="file" id="n-gal" accept="image/*"></label><button class="b" data-act="addphoto" data-id="${i}">ছবি সেভ</button></div></div>`:''}</section></div>`;
   }
@@ -646,7 +645,7 @@ const AVSVG='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke=
 let SO=false,AM=false,COVER='',SUG=[],BID=null,EB=false,PE=false,ECOVER='',NT=false,NIMG='',NGALLERY=null,LSEL=[],PREV='home',LF=false,LPK=null,LB=false,LINEADD=false,IMGADD=false,USER_ROLE='user',NOTICE_DETAIL=null,NOTICE_TOAST=null,NOTICE_TIMER=null,NOTICE_QUEUE=[];
 // Keep an in-app route stack so Android's hardware Back returns to the
 // previously visited screen instead of closing the WebView immediately.
-function routeSnapshot(){return {tab,wid,BID,NGALLERY,LPK,ACCTOPEN,PREV,NOTICE_DETAIL};}
+function routeSnapshot(){return {tab,wid,BID,NGALLERY,LPK,ACCTOPEN,PREV,NOTICE_DETAIL,EB,PE,NT,LB,LINEADD,IMGADD,AM,WAM,LF};}
 function beginRouteChange(){
   try{history.replaceState({bookshelf:true,route:routeSnapshot(),scroll:window.scrollY},'');}catch(e){}
 }
@@ -656,7 +655,7 @@ function finishRouteChange(){
 function restoreRouteState(st){
   if(!st||!st.bookshelf||!st.route)return;
   const r=st.route;tab=r.tab||'home';wid=r.wid??null;BID=r.BID??null;NGALLERY=r.NGALLERY??null;LPK=r.LPK??null;ACCTOPEN=!!r.ACCTOPEN;PREV=r.PREV||'home';NOTICE_DETAIL=r.NOTICE_DETAIL||null;
-  EB=false;PE=false;NT=false;LB=false;LINEADD=false;IMGADD=false;AM=false;WAM=false;LF=false;LSEL=[];NIMG='';
+  EB=!!r.EB;PE=!!r.PE;NT=!!r.NT;LB=!!r.LB;LINEADD=!!r.LINEADD;IMGADD=!!r.IMGADD;AM=!!r.AM;WAM=!!r.WAM;LF=!!r.LF;LSEL=[];NIMG='';
   render();window.scrollTo(0,st.scroll||0);
 }
 try{history.scrollRestoration='manual';history.replaceState({bookshelf:true,route:routeSnapshot(),scroll:window.scrollY},'');}catch(e){}
@@ -954,7 +953,7 @@ function settingsPage(){
 function wishDetail(w){
   const all=[];w.editions.forEach(e=>e.offers.forEach(o=>all.push({p:e.publisher,site:o.site,price:o.price})));
   all.sort((a,b)=>a.price-b.price);
-  let h=`<div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="b g" data-act="backw">উইশলিস্টে ফিরুন →</button></div>`;
+  let h=``;
   h+=`<div class="card"><div class="t">${rawText(w.title)}</div><div class="a book-meta">${w.author?rawText(w.author):'লেখক অজানা'}</div>`;
   if(all.length)h+=`<div class="best" style="margin-top:8px">সবচেয়ে কম দাম: ৳${bn(all[0].price)} · ${rawText(all[0].site)}${all[0].p?' ('+esc(all[0].p)+')':''}</div>`;
   h+=`</div>`;
@@ -1011,7 +1010,7 @@ function personPage(){
   const L=S.loans.filter(l=>!l.ret&&pKey(l.person)===LPK);
   if(!L.length){LPK=null;return lentPage()}
   const avail=S.books.filter(b=>b.owned&&!lentOut(b));
-  let h=`<div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="b g" data-act="backp">ফিরুন →</button></div><div class="card"><div class="t" style="font-size:1.5rem">${rawText(L[0].person)}</div><div class="a">${bn(L.length)}টি বই ধার নিয়েছেন</div><div style="margin-top:8px">`+L.map(l=>`<div class="offer" style="align-items:center"><span>${rawText(l.title)}<div class="a">${l.date}</div></span><button class="b g" data-act="ret" data-id="${l.id}" style="padding:4px 10px">ফেরত</button></div>`).join('')+`</div><button class="b g" data-act="retperson" style="margin-top:10px">সব ফেরত</button></div>`;
+  let h=`<div class="card"><div class="t" style="font-size:1.5rem">${rawText(L[0].person)}</div><div class="a">${bn(L.length)}টি বই ধার নিয়েছেন</div><div style="margin-top:8px">`+L.map(l=>`<div class="offer" style="align-items:center"><span>${rawText(l.title)}<div class="a">${l.date}</div></span><button class="b g" data-act="ret" data-id="${l.id}" style="padding:4px 10px">ফেরত</button></div>`).join('')+`</div><button class="b g" data-act="retperson" style="margin-top:10px">সব ফেরত</button></div>`;
   h+=`<div class="card"><div class="a" style="font-weight:600">${rawText(L[0].person)}-কে আরও বই ধার দিন</div>`+(avail.length?lendBox():'<div class="a" style="margin-top:6px">ধার দেওয়ার মতো আর কোনো বই শেলফে নেই।</div>')+`</div>`;
   return h;
 }
@@ -1089,7 +1088,7 @@ function render(){
   if(tab==='home')h=sugSection()+`<div class="pt">বর্তমানে পড়ছি</div>`+(reading.map(b=>bookCard(b,'reading')).join('')||'<div class="empty">কোনো বই পড়ছেন না। ওপরে নতুন বই যোগ করুন।</div>');
   if(tab==='shelf')h=shelfReminder()+`<div class="shelf-title-row"><div class="pt">আমার শেলফ · ${bn(shelf.length)}টি বই</div></div>`+(shelf.map(b=>bookCard(b,done(b)?'done':'reading')).join('')||'<div class="empty">শেলফে কোনো বই নেই।</div>');
   if(tab==='done')h=`<div class="pt">পড়া শেষ · ${bn(comp.length)}টি বই</div>`+(comp.map(b=>bookCard(b,'done')).join('')||'<div class="empty">এখনো কোনো বই শেষ হয়নি।</div>');
-  if(tab==='wish'){const wf=wid&&S.wish.find(w=>w.id===wid);h=wf?wishDetail(wf):`<div class="pt">উইশলিস্ট</div>`+(WAM?`<div class="wish-add sp"><div class="wish-fields"><input type="text" id="w-t" placeholder="বইয়ের নাম"><input type="text" id="w-a" placeholder="লেখক"><input type="text" id="w-pub" placeholder="প্রকাশনী (ঐচ্ছিক)"></div><div class="wish-actions"><button class="b g" data-act="closewishadd" aria-label="বন্ধ">বন্ধ</button><button class="b" data-act="addw">＋ যোগ করুন</button></div></div>`:'')+(S.wish.length?offerSection():'')+(S.wish.map(wishItem).join('')||'<div class="empty">উইশলিস্ট খালি।</div>')}
+  if(tab==='wish'){const wf=wid&&S.wish.find(w=>w.id===wid);h=wf?wishDetail(wf):`<div class="pt">উইশলিস্ট</div>`+(WAM?`<div class="wish-add sp"><div class="wish-fields"><input type="text" id="w-t" placeholder="বইয়ের নাম"><input type="text" id="w-a" placeholder="লেখক"><input type="text" id="w-pub" placeholder="প্রকাশনী (ঐচ্ছিক)"></div><div class="wish-actions"><button class="b" data-act="addw">＋ যোগ করুন</button></div></div>`:'')+(S.wish.length?offerSection():'')+(S.wish.map(wishItem).join('')||'<div class="empty">উইশলিস্ট খালি।</div>')}
   if(tab==='lent')h=lentPage();
   if(tab==='acct')h=`<div class="pt">হিসাব</div>`+acctPage();
   if(tab==='search')h=`<input type="text" id="q" placeholder="বই, লেখক বা প্রকাশনী খুঁজুন" value="${esc(Q)}" style="width:100%;margin-bottom:12px"><div id="sres">${searchRes()}</div>`;
@@ -1132,16 +1131,15 @@ document.addEventListener('click',e=>{
   toggle.title=toggle.getAttribute('aria-label');
 },true);
 document.addEventListener('click',e=>{
-  const close=e.target.closest('.line-view-close');
   const modal=e.target.closest('.line-view-modal');
-  if(close|| (modal && e.target===modal)){modal?.remove();e.stopPropagation();return}
+  if(modal){e.stopPropagation();return}
   const line=e.target.closest('.line-strip .nt');
   if(line&&!e.target.closest('button')){
     e.preventDefault();e.stopPropagation();
     const text=line.dataset.fullText||line.querySelector('.line-preview')?.textContent||'';
     const page=line.querySelector('.a')?.textContent||'';
     const overlay=document.createElement('div');overlay.className='line-view-modal';
-    overlay.innerHTML=`<div class="line-view-sheet"><button type="button" class="line-view-close" aria-label="বন্ধ করুন">×</button><div class="line-view-text"></div><div class="line-view-page a" style="margin-top:10px;font-size:.82rem"></div></div>`;
+    overlay.innerHTML=`<div class="line-view-sheet"><div class="line-view-text"></div><div class="line-view-page a" style="margin-top:10px;font-size:.82rem"></div></div>`;
     overlay.querySelector('.line-view-text').textContent=text;
     overlay.querySelector('.line-view-page').textContent=page;
     if(!page)overlay.querySelector('.line-view-page').remove();
@@ -1149,9 +1147,8 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('click',e=>{
-  const close=e.target.closest('.image-zoom-close');
   const zoom=e.target.closest('.image-zoom');
-  if(close || (zoom && e.target===zoom)){zoom?.remove();e.preventDefault();e.stopPropagation();return;}
+  if(zoom){e.stopPropagation();return;}
   if(zoom){e.stopPropagation();return;}
   const im=e.target.closest('.nt img');
   if(!im)return;
@@ -1161,9 +1158,6 @@ document.addEventListener('click',e=>{
   modal.style.flexDirection='column';
   modal.style.overflowY='auto';
   modal.style.gap='12px';
-  const closeBtn=document.createElement('button');
-  closeBtn.type='button';closeBtn.className='image-zoom-close';
-  closeBtn.setAttribute('aria-label','বন্ধ করুন');closeBtn.textContent='×';
   const fullImg=document.createElement('img');
   fullImg.src=im.currentSrc||im.src;
   fullImg.alt=im.alt||'বড় করে দেখা ছবি';
@@ -1182,14 +1176,13 @@ document.addEventListener('click',e=>{
   if(name){const heading=document.createElement('div');heading.style.fontWeight='700';heading.style.marginBottom='5px';heading.textContent=name.textContent;details.appendChild(heading);}
   if(page){const pageText=document.createElement('div');pageText.style.fontSize='.82rem';pageText.style.color='var(--mu)';pageText.style.marginBottom='8px';pageText.textContent=page.textContent;details.appendChild(pageText);}
   if(note){const noteText=document.createElement('div');noteText.style.whiteSpace='pre-wrap';noteText.style.overflowWrap='anywhere';noteText.style.lineHeight='1.55';noteText.textContent=note.textContent;details.appendChild(noteText);}
-  modal.appendChild(closeBtn);
   modal.appendChild(fullImg);
   if(details.childNodes.length)modal.appendChild(details);
   document.body.appendChild(modal);
 },true);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='lang-toggle'){setLanguage(e.target.checked?'en':'bn')}});
 document.addEventListener('click',e=>{
-  if(e.target.closest('.image-zoom-close') || e.target.classList.contains('image-zoom')){document.querySelector('.image-zoom')?.remove();e.stopPropagation();return}
+  if(e.target.classList.contains('image-zoom')){e.stopPropagation();return}
   if(e.target.closest('.image-zoom img')){e.stopPropagation();return}
   if(e.target.closest('[data-act="delheld"]'))suppressCardClick=false;
   if(suppressCardClick&&!e.target.closest('[data-act="delheld"]')){e.preventDefault();e.stopPropagation();suppressCardClick=false;return}
@@ -1208,13 +1201,11 @@ document.addEventListener('click',e=>{
   }
   if(a==='searchcover'){searchBookCovers();return}
   if(a==='searchpkgcover'){searchPackageBookCovers(el);return}
-  const BACK_ACTIONS=new Set(['backw','backb','backgallery','backp','closeacct','backprofile']);
-  if((BACK_ACTIONS.has(a)&&a!=='backgallery'||(a==='gosettings'&&tab==='settings'))&&history.state&&history.state.bookshelf){history.back();return;}
-  const ROUTE_ACTIONS=new Set(['tab','gosearch','gosettings','openprofile','profilehome','profileedit','openw','openb','openlinegallery','openphotogallery','openp','openacct']);
+  if(a==='gosettings'&&tab==='settings'&&history.state&&history.state.bookshelf){history.back();return;}
+  const ROUTE_ACTIONS=new Set(['tab','gosearch','gosettings','openprofile','profilehome','profileedit','openw','openb','openlinegallery','openphotogallery','openp','openacct','editb','editprog','togglelineadd','togglephotoadd','togglenote','togglelb','togglelend','openadd','openwishadd','closeadd','closewishadd','openlinegallery','openphotogallery']);
   const routeChanging=ROUTE_ACTIONS.has(a);if(routeChanging)beginRouteChange();
   const bk=S.books.find(b=>b.id===i),wk=S.wish.find(w=>w.id===i);
-  const lockedBookActions=new Set(['editb','saveb','del','delheld','editprog','upd','again','settotal','finish','own','saveprice','addnote','addphoto','delnote','editnote','editphoto','togglelineadd','togglephotoadd']);
-  if(bk&&lockedBookActions.has(a)&&!!activeLoanForBook(bk)){alert('বইটি ধার দেওয়া আছে। ফেরত না পাওয়া পর্যন্ত এর কোনো তথ্য পরিবর্তন বা মুছে ফেলা যাবে না।');return}
+
   if(a==='tab'){WAM=false;if(i==='home')reshuffle();tab=i;wid=null;BID=null;EB=false;PE=false;NT=false;LB=false;LSEL=[];LF=false;LPK=null;finishRouteChange();scrollTo(0,0);render();return}
   if(a==='gosearch'){tab='search';BID=null;finishRouteChange();scrollTo(0,0);render();return}
   if(a==='notifications'){if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_OPEN_NOTIFICATIONS'},location.origin);return}
