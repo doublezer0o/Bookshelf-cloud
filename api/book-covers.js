@@ -53,6 +53,23 @@ async function rokomari(title, author) {
     if (href.startsWith('/')) href = 'https://www.rokomari.com' + href;
     if (href.startsWith('https://www.rokomari.com/')) links.push(href);
   }
+  // If Rokomari renders its search results dynamically, query Google's public index for product pages.
+  if (!links.length) {
+    try {
+      const googleUrl = 'https://www.google.com/search?q=' +
+        encodeURIComponent('site:rokomari.com/book "' + title + '" ' + author);
+      const googleResponse = await fetch(googleUrl, {
+        headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' }
+      });
+      if (googleResponse.ok) {
+        const googleHtml = await googleResponse.text();
+        const found = googleHtml.match(/https?:\\/\\/www\\.rokomari\\.com\\/book\\/[A-Za-z0-9_\\/-]+/g) || [];
+        found.forEach(function (href) {
+          if (links.length < 6 && !links.includes(href)) links.push(href);
+        });
+      }
+    } catch (e) {}
+  }
   const pages = await Promise.all(links.map(async function (href) {
     try {
       const page = await fetch(href, { headers: { 'User-Agent': 'Mozilla/5.0' } });
