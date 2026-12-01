@@ -674,8 +674,12 @@ function showNoticeToast(n){
 }
 function openNoticeDetail(n){clearTimeout(NOTICE_TIMER);document.getElementById('bookshelf-notice-toast')?.remove();NOTICE_TOAST=null;beginRouteChange();NOTICE_DETAIL=n;finishRouteChange();render();}
 function noticeDetailMarkup(){
-  if(!NOTICE_DETAIL)return '';const n=NOTICE_DETAIL;
-  return '<div style="position:fixed;inset:0;z-index:9000;background:var(--bg);overflow-y:auto;padding:20px 16px"><div style="max-width:640px;margin:auto"><div class="row" style="justify-content:space-between"><button class="b g" data-act="noticeback">← ফিরে যান</button><button class="b g" data-act="noticeback">✕</button></div><h2 style="font-size:1.2rem;font-weight:800;margin:20px 0 12px">'+esc(n.title||'')+'</h2>'+(n.image_url?'<img src="'+esc(n.image_url)+'" alt="" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px">':'')+'<div style="font-size:.82rem;color:var(--mu);white-space:pre-wrap;margin-top:12px">'+esc(n.body||'')+'</div></div></div>';
+  if(!NOTICE_DETAIL)return '';const n=NOTICE_DETAIL;let book=null;
+  try{if(n.body?.startsWith('BOOKSHELF_BOOK::'))book=JSON.parse(n.body.slice('BOOKSHELF_BOOK::'.length));}catch(e){}
+  const content=book
+    ? '<div style="display:flex;gap:12px;border:1px solid var(--bd);border-radius:12px;padding:10px;background:transparent;align-items:flex-start">'+(n.image_url?'<img src="'+esc(n.image_url)+'" alt="" style="width:92px;height:132px;flex:0 0 92px;object-fit:contain">':'')+'<div style="min-width:0;flex:1"><strong>'+esc(book.title||'')+'</strong>'+(book.author?'<div style="font-size:.85rem;color:var(--mu);margin-top:4px">লেখক: '+esc(book.author)+'</div>':'')+'<div style="font-size:.82rem;color:var(--mu);white-space:pre-wrap;margin-top:10px">'+esc(book.description||'বইটির বিস্তারিত দেওয়া হয়নি।')+'</div></div></div>'
+    : (n.image_url?'<img src="'+esc(n.image_url)+'" alt="" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px">':'')+'<div style="font-size:.82rem;color:var(--mu);white-space:pre-wrap;margin-top:12px">'+esc(n.body||'')+'</div>';
+  return '<div style="position:fixed;inset:0;z-index:9000;background:var(--bg);overflow-y:auto;padding:20px 16px"><div style="max-width:640px;margin:auto"><div class="row" style="justify-content:space-between"><button class="b g" data-act="noticeback">← ফিরে যান</button><button class="b d" data-act="noticedelete" style="border-radius:999px">🗑 মুছুন</button></div><h2 style="font-size:1.2rem;font-weight:800;margin:20px 0 12px">'+esc(n.title||'')+'</h2>'+content+'</div></div>';
 }
 function sugSection(){
   if(!SUG.length)reshuffle();
@@ -1214,6 +1218,7 @@ document.addEventListener('click',e=>{
   if(a==='notifications'){if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_OPEN_NOTIFICATIONS'},location.origin);return}
   if(a==='openadmin'){if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_OPEN_SUPER_ADMIN'},location.origin);return}
   if(a==='noticeback'){if(history.state&&history.state.bookshelf)history.back();else{NOTICE_DETAIL=null;render()}return}
+  if(a==='noticedelete'){const id=NOTICE_DETAIL?.id;window.parent.postMessage({type:'BOOKSHELF_DELETE_NOTIFICATION',data:{id}},window.location.origin);NOTICE_DETAIL=null;render();return}
   if(a==='gosettings'){if(tab==='settings')tab=PREV;else{PREV=tab;tab='settings'}finishRouteChange();scrollTo(0,0);render();return}
   if(a==='openprofile'){if(tab==='profile'){if(history.state&&history.state.bookshelf)history.back();else{tab=PROFILE_RETURN||'home';render()}return}if(tab==='profile-edit'){tab='profile';render();return}PROFILE_RETURN=tab;tab='profile';scrollTo(0,0);finishRouteChange();render();return}
   if(a==='profilehome'){tab=PROFILE_RETURN||'home';BID=null;EB=false;PE=false;wid=null;scrollTo(0,0);finishRouteChange();render();return}
