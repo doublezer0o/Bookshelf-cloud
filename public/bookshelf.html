@@ -801,7 +801,7 @@ document.addEventListener('click',event=>{
 });
 
 function addSheet(){
-  return `<div class="ov" data-act="closeadd"><div class="sh"><div class="add-head"><div class="pt" style="margin:0">নতুন বই যোগ করুন</div><div class="row"><label class="mode-check"><input type="checkbox" id="n-package"> প্যাকেজ</label><button class="b g" data-act="closeadd" aria-label="বন্ধ">✕</button></div></div>
+  return `<div class="ov" data-act="closeadd"><div class="sh"><div class="add-head"><div class="pt" style="margin:0">নতুন বই যোগ করুন</div><div class="row"><label class="mode-check"><input type="checkbox" id="n-package"> প্যাকেজ</label></div></div>
   <div id="single-book-form"><div class="row" style="margin:12px 0"><div class="sgc" id="cv-prev" style="flex:0 0 64px;height:90px;font-size:1.4rem">📖</div><label class="b g fl">বইয়ের ছবি বাছুন<input type="file" id="n-cover" accept="image/*"></label></div>
   <div class="row"><input type="text" id="n-t" placeholder="বইয়ের নাম"><input type="text" id="n-a" placeholder="লেখক"></div>
   <div class="row" style="margin-top:9px;align-items:center"><button type="button" class="b g" data-act="searchcover" id="search-cover-btn" style="border:1px solid var(--ac);color:var(--ac);border-radius:999px;padding:7px 16px">⌕ কভার খুঁজুন</button><span class="a" id="cover-search-status" aria-live="polite"></span></div>
@@ -1143,6 +1143,7 @@ document.addEventListener('click',e=>{
     overlay.querySelector('.line-view-text').textContent=text;
     overlay.querySelector('.line-view-page').textContent=page;
     if(!page)overlay.querySelector('.line-view-page').remove();
+    try{history.pushState({bookshelf:true,route:routeSnapshot(),scroll:window.scrollY,overlay:'line'},'')}catch(e){}
     document.body.appendChild(overlay);return;
   }
 });
@@ -1178,6 +1179,7 @@ document.addEventListener('click',e=>{
   if(note){const noteText=document.createElement('div');noteText.style.whiteSpace='pre-wrap';noteText.style.overflowWrap='anywhere';noteText.style.lineHeight='1.55';noteText.textContent=note.textContent;details.appendChild(noteText);}
   modal.appendChild(fullImg);
   if(details.childNodes.length)modal.appendChild(details);
+  try{history.pushState({bookshelf:true,route:routeSnapshot(),scroll:window.scrollY,overlay:'photo'},'')}catch(e){}
   document.body.appendChild(modal);
 },true);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='lang-toggle'){setLanguage(e.target.checked?'en':'bn')}});
@@ -1265,8 +1267,8 @@ document.addEventListener('click',e=>{
   if(a==='lend'){const ids=LSEL.slice(),p=(document.getElementById('l-p')?v('l-p').trim():((S.loans.find(l=>pKey(l.person)===LPK)||{}).person||''));if(!ids.length||!p){alert('কাকে দিচ্ছেন লিখুন ও অন্তত একটি বই বাছুন');return}const g=id(),d=v('l-d')||today();ids.forEach(x=>{const b=S.books.find(y=>y.id===x);if(b)S.loans.push({id:id(),gid:g,bookId:b.id,title:b.title,person:p,date:d})});LSEL=[];LF=false}
   if(a==='retall'){S.loans=S.loans.filter(l=>(l.gid||l.id)!==i)}
   if(a==='togglenote'){NT=!NT;NIMG='';LINEADD=false;IMGADD=false;const current=S.books.find(x=>x.id===BID);if(current){const main=document.getElementById('main');const detail=bookDetail(current);main.innerHTML=APP_LANG==='en'?tr(detail):detail;return}}
-  if(a==='togglelineadd'&&bk&&!lentOut(bk)){LINEADD=!LINEADD}
-  if(a==='togglephotoadd'&&bk&&!lentOut(bk)){IMGADD=!IMGADD;NIMG=''}
+  if(a==='togglelineadd'&&bk){LINEADD=!LINEADD}
+  if(a==='togglephotoadd'&&bk){IMGADD=!IMGADD;NIMG=''}
   if(a==='addnote'&&bk){const tx=v('n-note').trim(),page=v('n-page').trim();if(!tx)return;(bk.notes=bk.notes||[]).push({id:id(),text:tx,page:page||undefined});LINEADD=false;}
   if(a==='editnote'&&bk){const note=(bk.notes||[]).find(n=>n.id===el.dataset.n);if(note&&note.text){dlg('লাইন এডিট করুন',[{t:'text',p:'লাইন',v:note.text},{t:'text',p:'পৃষ্ঠা নম্বর',v:note.page||''}],vs=>{const tx=vs[0].trim();if(!tx)return;note.text=tx;note.page=vs[1].trim()||undefined;save();render()});return}}
   if(a==='editphoto'&&bk){const note=(bk.notes||[]).find(n=>n.id===el.dataset.n);if(note&&note.img){dlg('ছবির তথ্য এডিট করুন',[{t:'text',p:'ছবির নাম',v:note.imageName||''},{t:'text',p:'পৃষ্ঠা নম্বর',v:note.page||''},{t:'text',p:'ছবির শর্ট নোট',v:note.text||''}],vs=>{note.imageName=vs[0].trim()||undefined;note.page=vs[1].trim()||undefined;note.text=vs[2].trim()||undefined;save();render()});return}}
