@@ -86,7 +86,7 @@ export default function App() {
       window.removeEventListener('message', handleDashboardBack);
       backListener?.remove();
     };
-  }, []);
+  }, [authMode]);
 
   useEffect(() => {
     let wasHidden = false;
