@@ -66,14 +66,14 @@ export default function App() {
         frame.contentWindow.postMessage({ type: 'BOOKSHELF_HARDWARE_BACK' }, window.location.origin);
         return;
       }
-      if (window.history.length > 1) {
-        window.history.back();
-        return;
-      }
       if (authMode) {
         setAuthMode(null);
         setMessage('');
         setPassword('');
+        return;
+      }
+      if (window.history.length > 1) {
+        window.history.back();
         return;
       }
       CapacitorApp.exitApp().catch(() => {});
