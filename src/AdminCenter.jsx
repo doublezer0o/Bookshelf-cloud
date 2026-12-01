@@ -12,29 +12,37 @@ export default function AdminCenter({ user }) {
   const [role,setRole]=useState('user'), [mode,setMode]=useState(''), [adminPage,setAdminPage]=useState('menu'), [detail,setDetail]=useState(null);
   const [items,setItems]=useState([]), [books,setBooks]=useState([]), [profiles,setProfiles]=useState([]), [dismissed,setDismissed]=useState([]);
   const [title,setTitle]=useState(''), [body,setBody]=useState(''), [imageUrl,setImageUrl]=useState('');
-  const [bookTitle,setBookTitle]=useState(''), [author,setAuthor]=useState(''), [description,setDescription]=useState(''), [coverUrl,setCoverUrl]=useState('');
+  const [bookTitle,setBookTitle]=useState(''), [author,setAuthor]=useState(''), [description,setDescription]=useState(''), [coverUrl,setCoverUrl]=useState(''), [bookHeadline,setBookHeadline]=useState('');
+  const [coverResults,setCoverResults]=useState([]), [coverStatus,setCoverStatus]=useState(''), [coverSearching,setCoverSearching]=useState(false), [profilesBusy,setProfilesBusy]=useState(false), [profilesLoaded,setProfilesLoaded]=useState(false);
   const [busy,setBusy]=useState(false), [notice,setNotice]=useState('');
   const isAdmin=role==='admin'||role==='super_admin', isSuper=role==='super_admin';
 
   const sendFrame=(type,data)=>document.querySelector('iframe[title="Bookshelf"]')?.contentWindow?.postMessage({type,data},window.location.origin);
   const load=useCallback(async()=>{
     if(!supabase||!user?.id)return;
-    const {data:profile}=await supabase.from('profiles').select('role').eq('id',user.id).maybeSingle();
-    const currentRole=profile?.role||'user'; setRole(currentRole);
     const now=new Date().toISOString();
-    const {data:rows,error}=await supabase.from('notifications').select('*').eq('is_published',true).eq('kind','announcement').or('expires_at.is.null,expires_at.gt.'+now).gte('created_at',threeDaysAgo()).order('created_at',{ascending:false});
-    if(!error)setItems(rows||[]);
-    const {data:dismissals}=await supabase.from('user_notification_dismissals').select('notification_id').eq('user_id',user.id);
-    setDismissed((dismissals||[]).map(x=>x.notification_id));
-    const {data:bookRows}=await supabase.from('suggested_books').select('*').eq('is_published',true).order('created_at',{ascending:false});
-    setBooks(bookRows||[]);
-    if(currentRole==='admin'||currentRole==='super_admin'){
-      const {data:people}=await supabase.from('profiles').select('id,email,role').order('created_at',{ascending:false});
-      if(currentRole==='super_admin')setProfiles(people||[]);
-    }
+    const [profileRes,rowsRes,dismissRes,bookRes]=await Promise.all([
+      supabase.from('profiles').select('role').eq('id',user.id).maybeSingle(),
+      supabase.from('notifications').select('id,title,body,image_url,created_at,expires_at').eq('is_published',true).eq('kind','announcement').or('expires_at.is.null,expires_at.gt.'+now).gte('created_at',threeDaysAgo()).order('created_at',{ascending:false}).limit(100),
+      supabase.from('user_notification_dismissals').select('notification_id').eq('user_id',user.id),
+      supabase.from('suggested_books').select('id,title,author,description,cover_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(100)
+    ]);
+    const currentRole=profileRes.data?.role||'user';
+    setRole(currentRole);
+    if(!rowsRes.error){setItems(rowsRes.data||[]);(rowsRes.data||[]).forEach(n=>{if(n.image_url){const img=new Image();img.src=n.image_url;}});}
+    setDismissed((dismissRes.data||[]).map(x=>x.notification_id));
+    setBooks(bookRes.data||[]);
   },[user?.id]);
 
   useEffect(()=>{load();},[load]);
+  useEffect(()=>{
+    if(adminPage!=='admins'||!isSuper||profilesLoaded||!supabase)return;
+    let active=true;setProfilesBusy(true);
+    supabase.from('profiles').select('id,email,role').order('created_at',{ascending:false}).limit(100)
+      .then(({data,error})=>{if(!active)return;if(!error){setProfiles(data||[]);setProfilesLoaded(true);}setProfilesBusy(false);});
+    return()=>{active=false;};
+  },[adminPage,isSuper,profilesLoaded]);
+  useEffect(()=>{items.forEach(n=>{if(n.image_url){const img=new Image();img.src=n.image_url;}});},[items]);
   useEffect(()=>{
     const onMessage=(e)=>{
       if(e.origin!==window.location.origin)return;
@@ -52,6 +60,7 @@ export default function AdminCenter({ user }) {
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications'},payload=>{
         const n=payload.new;
         if(n?.is_published&&n.kind==='announcement'&&(!n.expires_at||new Date(n.expires_at)>new Date())){
+          if(n.image_url){const img=new Image();img.src=n.image_url;}
           setItems(old=>[n,...old.filter(x=>x.id!==n.id)]);
           sendFrame('BOOKSHELF_NEW_NOTIFICATION',n);
         }
@@ -73,7 +82,7 @@ export default function AdminCenter({ user }) {
     setTitle('');setBody('');setImageUrl('');setNotice('নোটিশ প্রকাশ করা হয়েছে।');await load();
   };
   const addBook=async(e)=>{
-    e.preventDefault();if(!bookTitle.trim())return;
+    e.preventDefault();if(!bookTitle.trim()||!bookHeadline.trim())return;
     setBusy(true);setNotice('');
     const {error}=await supabase.from('suggested_books').insert({
       title:bookTitle.trim(),author:author.trim()||null,description:description.trim()||null,
@@ -82,12 +91,28 @@ export default function AdminCenter({ user }) {
     if(error){setBusy(false);setNotice(error.message);return;}
     const suggestionBody=[author.trim()?('লেখক: '+author.trim()):'',description.trim()].filter(Boolean).join('\n');
     const {error:noticeError}=await supabase.from('notifications').insert({
-      kind:'announcement',title:'📚 বইয়ের সাজেশন: '+bookTitle.trim(),body:suggestionBody||'আপনার জন্য একটি বই সাজেস্ট করা হয়েছে।',
+      kind:'announcement',title:bookHeadline.trim(),body:suggestionBody||bookTitle.trim(),
       image_url:coverUrl.trim()||null,is_published:true,created_by:user.id,
       expires_at:new Date(Date.now()+3*86400000).toISOString(),min_app_version:null
     });
     setBusy(false);if(noticeError){setNotice('বইটি সংরক্ষিত হয়েছে, কিন্তু নোটিফিকেশন পাঠানো যায়নি: '+noticeError.message);return;}
-    setBookTitle('');setAuthor('');setDescription('');setCoverUrl('');setNotice('বইয়ের সাজেশন নোটিফিকেশন হিসেবে পাঠানো হয়েছে।');await load();
+    setBookTitle('');setAuthor('');setDescription('');setCoverUrl('');setBookHeadline('');setCoverResults([]);setCoverStatus('');setNotice('বইয়ের সাজেশন নোটিফিকেশন হিসেবে পাঠানো হয়েছে।');await load();
+  };
+  const searchSuggestionCover=async()=>{
+    if(!bookTitle.trim()){setCoverStatus('আগে বইয়ের নাম লিখুন।');return;}
+    setCoverSearching(true);setCoverStatus('কভার খোঁজা হচ্ছে…');setCoverResults([]);
+    try{
+      const response=await fetch('https://ylcvmhhhobygimexjwve.supabase.co/functions/v1/book-cover-search',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','apikey':'sb_publishable_YX2kURCpz77q8TO3XT2MDA_gopuQhk7','Authorization':'Bearer sb_publishable_YX2kURCpz77q8TO3XT2MDA_gopuQhk7'},
+        body:JSON.stringify({title:bookTitle.trim(),author:author.trim()})
+      });
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||data.message||('HTTP '+response.status));
+      const results=Array.isArray(data.results)?data.results:[];
+      setCoverResults(results);setCoverStatus(results.length?results.length+'টি কভার পাওয়া গেছে — একটি বেছে নিন':'কোনো কভার পাওয়া যায়নি।');
+    }catch(error){setCoverStatus('কভার সার্চে সমস্যা হয়েছে: '+(error.message||'আবার চেষ্টা করুন'));}
+    finally{setCoverSearching(false);}
   };
   const uploadImage=async(e,setter)=>{
     const file=e.target.files?.[0];if(!file)return;
@@ -139,10 +164,12 @@ export default function AdminCenter({ user }) {
       {adminPage!=='menu'&&<button style={{...action,background:'#666',marginTop:14}} onClick={()=>{setAdminPage('menu');setNotice('');}}>← Admin মেনুতে ফিরে যান</button>}
       {notice&&<p style={{fontSize:13,color:'#236b3a'}}>{notice}</p>}
       {adminPage==='menu'&&<div style={{display:'grid',gap:10,marginTop:18}}>
-        <button style={action} onClick={()=>{setNotice('');setAdminPage('notice');}}>নোটিফিকেশন পাঠান</button>
-        <button style={action} onClick={()=>{setNotice('');setAdminPage('book');}}>বইয়ের সাজেশন পাঠান</button>
-        <button style={action} onClick={()=>{setNotice('');setAdminPage('books');}}>প্রকাশিত সাজেশন পরিচালনা</button>
-        {isSuper&&<button style={action} onClick={()=>{setNotice('');setAdminPage('admins');}}>Admin নিয়ন্ত্রণ</button>}
+        <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:12}}>
+          <button style={{...action,minHeight:112,borderRadius:16,background:'#fff',color:'#252525',border:'1px solid #e7e7eb',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:9}} onClick={()=>{setNotice('');setAdminPage('notice');}}><span style={{fontSize:26}}>🔔</span><span>নোটিফিকেশন পাঠান</span></button>
+          <button style={{...action,minHeight:112,borderRadius:16,background:'#fff',color:'#252525',border:'1px solid #e7e7eb',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:9}} onClick={()=>{setNotice('');setAdminPage('book');}}><span style={{fontSize:26}}>📚</span><span>বইয়ের সাজেশন</span></button>
+          <button style={{...action,minHeight:112,borderRadius:16,background:'#fff',color:'#252525',border:'1px solid #e7e7eb',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:9}} onClick={()=>{setNotice('');setAdminPage('books');}}><span style={{fontSize:26}}>🗂️</span><span>সাজেশন পরিচালনা</span></button>
+          {isSuper&&<button style={{...action,minHeight:112,borderRadius:16,background:'#fff',color:'#252525',border:'1px solid #e7e7eb',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:9}} onClick={()=>{setNotice('');setAdminPage('admins');}}><span style={{fontSize:26}}>👥</span><span>Admin নিয়ন্ত্রণ</span></button>}
+        </div>
       </div>}
       {adminPage==='notice'&&<form onSubmit={publishNotification} style={{marginTop:18}}>
         <strong>নতুন নোটিফিকেশন</strong>
@@ -155,8 +182,12 @@ export default function AdminCenter({ user }) {
       </form>}
       {adminPage==='book'&&<form onSubmit={addBook} style={{marginTop:18}}>
         <strong>বইয়ের সাজেশন পাঠান</strong>
+        <input style={field} value={bookHeadline} onChange={e=>setBookHeadline(e.target.value)} placeholder="নোটিফিকেশনের হেডলাইন (নিজে লিখুন)" required/>
         <input style={field} value={bookTitle} onChange={e=>setBookTitle(e.target.value)} placeholder="বইয়ের নাম" required/>
         <input style={field} value={author} onChange={e=>setAuthor(e.target.value)} placeholder="লেখক"/>
+        <div style={{display:'flex',gap:8,alignItems:'center',marginTop:8}}><button type="button" disabled={coverSearching} style={{...action,background:'#f2f2f4',color:'#242424',border:'1px solid #ddd'}} onClick={searchSuggestionCover}>{coverSearching?'খোঁজা হচ্ছে…':'⌕ কভার খুঁজুন'}</button><span style={muted}>{coverStatus}</span></div>
+        {coverResults.length>0&&<div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,marginTop:10}}>{coverResults.map((item,index)=><button type="button" key={item.url||index} onClick={()=>{setCoverUrl(item.url);setCoverResults([]);setCoverStatus('কভার নির্বাচন করা হয়েছে।');}} style={{border:coverUrl===item.url?'2px solid #d71932':'1px solid #ddd',borderRadius:10,padding:6,background:'#fff',color:'#222',textAlign:'left',minWidth:0}}><img src={item.url} alt="" loading="lazy" style={{width:'100%',height:112,objectFit:'contain',background:'#f4f4f4',borderRadius:7}}/><span style={{display:'block',fontSize:11,marginTop:4,overflow:'hidden'}}>{item.title||'Book cover'}</span></button>)}</div>}
+        {coverUrl&&<div style={{display:'flex',alignItems:'center',gap:10,marginTop:8}}><img src={coverUrl} alt="নির্বাচিত কভার" style={{width:54,height:76,objectFit:'contain',borderRadius:7}}/><button type="button" style={{...action,background:'#a33'}} onClick={()=>setCoverUrl('')}>কভার বাদ দিন</button></div>}
         <textarea style={{...field,minHeight:65}} value={description} onChange={e=>setDescription(e.target.value)} placeholder="বই সম্পর্কে বিস্তারিত"/>
         <input style={field} value={coverUrl} onChange={e=>setCoverUrl(e.target.value)} placeholder="প্রচ্ছদের ছবির লিংক"/>
         <label style={muted}>অথবা প্রচ্ছদ আপলোড করুন<input style={field} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>uploadImage(e,setCoverUrl)}/></label>
@@ -166,7 +197,7 @@ export default function AdminCenter({ user }) {
       {adminPage==='books'&&<div style={{marginTop:18}}><strong>প্রকাশিত বইয়ের সাজেশন</strong>
         {books.map(book=><article key={book.id} style={card}><strong>{book.title}</strong>{book.author&&<div style={muted}>লেখক: {book.author}</div>}{book.cover_url&&<img src={book.cover_url} alt="" style={{width:90,aspectRatio:'2/3',objectFit:'cover',marginTop:8,borderRadius:8}}/>}<button style={{...action,background:'#a33',marginTop:8}} onClick={()=>removeBook(book.id)}>মুছুন</button></article>)}
       </div>}
-      {adminPage==='admins'&&isSuper&&<div style={{marginTop:18}}><strong>Admin নিয়ন্ত্রণ</strong><p style={muted}>শুধু Super Admin Admin নিয়োগ বা বাতিল করতে পারবেন।</p>
+      {adminPage==='admins'&&isSuper&&<div style={{marginTop:18}}><strong>Admin নিয়ন্ত্রণ</strong>{profilesBusy&&<p style={muted}>তালিকা লোড হচ্ছে…</p>}<p style={muted}>শুধু Super Admin Admin নিয়োগ বা বাতিল করতে পারবেন।</p>
         {profiles.filter(p=>p.id!==user.id&&p.role!=='super_admin').map(person=><div key={person.id} style={{...card,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><div style={{minWidth:0,overflowWrap:'anywhere',fontSize:13}}>{person.email||'ইমেইল নেই'}<div style={muted}>{person.role==='admin'?'Admin':'সাধারণ ব্যবহারকারী'}</div></div><button style={{...action,background:person.role==='admin'?'#a33':'#276b45'}} onClick={()=>changeAdmin(person,person.role!=='admin')}>{person.role==='admin'?'বাতিল':'Admin করুন'}</button></div>)}
       </div>}
     </section>}
