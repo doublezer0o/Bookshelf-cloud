@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { SplashScreen } from '@capacitor/splash-screen';
+import { App as CapacitorApp } from '@capacitor/app';
 import {
   BookOpen,
   Mail,
@@ -43,6 +44,42 @@ export default function App() {
     };
     revealApp();
     return () => { active = false; if (splashTimer) clearTimeout(splashTimer); };
+  }, []);
+
+  useEffect(() => {
+    let backListener;
+    const handleDashboardBack = (event) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type !== 'BOOKSHELF_BACK_AT_DASHBOARD') return;
+      if (window.confirm('আপনি কি Bookshelf থেকে বের হতে চান?')) {
+        CapacitorApp.exitApp().catch(() => {});
+      }
+    };
+    const handleNativeBack = () => {
+      // Admin pages are in the parent window; restore their previous state first.
+      if (window.history.state?.bookshelfAdmin) {
+        window.history.back();
+        return;
+      }
+      const frame = document.querySelector('iframe[title="Bookshelf"]');
+      if (frame?.contentWindow) {
+        frame.contentWindow.postMessage({ type: 'BOOKSHELF_HARDWARE_BACK' }, window.location.origin);
+        return;
+      }
+      if (window.history.length > 1) {
+        window.history.back();
+        return;
+      }
+      CapacitorApp.exitApp().catch(() => {});
+    };
+    window.addEventListener('message', handleDashboardBack);
+    CapacitorApp.addListener('backButton', handleNativeBack)
+      .then((listener) => { backListener = listener; })
+      .catch((error) => console.warn('Android Back listener unavailable:', error));
+    return () => {
+      window.removeEventListener('message', handleDashboardBack);
+      backListener?.remove();
+    };
   }, []);
 
   useEffect(() => {
