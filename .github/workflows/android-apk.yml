@@ -69,7 +69,15 @@ jobs:
           import android.os.Looper;
           import android.provider.Settings;
           import android.view.View;
+          import android.view.Gravity;
+          import android.view.ViewGroup;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.widget.Button;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
           import android.widget.Toast;
+          import android.webkit.WebSettings;
 
           import androidx.core.graphics.Insets;
           import androidx.core.view.ViewCompat;
@@ -100,6 +108,8 @@ jobs:
               private final Handler mainHandler = new Handler(Looper.getMainLooper());
               private boolean updateDialogShowing = false;
               private boolean permissionDialogShowing = false;
+              private boolean updateCheckStarted = false;
+              private int dashboardPollCount = 0;
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
@@ -121,8 +131,116 @@ jobs:
                   });
                   ViewCompat.requestApplyInsets(content);
 
-                  // This code runs only inside the Android APK, never on the website.
-                  checkForUpdate();
+                  // Disable pinch/double-tap zoom in the native Android WebView.
+                  WebSettings webSettings = getBridge().getWebView().getSettings();
+                  webSettings.setSupportZoom(false);
+                  webSettings.setBuiltInZoomControls(false);
+                  webSettings.setDisplayZoomControls(false);
+
+                  // Wait until the home dashboard is mounted before checking updates.
+                  waitForHomeDashboard();
+              }
+
+              private int dp(float value) {
+                  return Math.round(value * getResources().getDisplayMetrics().density);
+              }
+
+              private void waitForHomeDashboard() {
+                  if (isFinishing() || updateCheckStarted || dashboardPollCount >= 120) return;
+                  dashboardPollCount++;
+                  getBridge().getWebView().evaluateJavascript(
+                      "document.querySelector('iframe[src=\\\"/bookshelf.html\\\"]') !== null",
+                      value -> {
+                          if ("true".equals(value) && !updateCheckStarted) {
+                              updateCheckStarted = true;
+                              checkForUpdate();
+                          } else if (!updateCheckStarted) {
+                              mainHandler.postDelayed(this::waitForHomeDashboard, 500);
+                          }
+                      });
+              }
+
+              @Override
+              public void onBackPressed() {
+                  showBookshelfDialog(
+                      "অ্যাপ থেকে বের হবেন?",
+                      "আপনি কি সত্যিই Bookshelf অ্যাপটি বন্ধ করতে চান?",
+                      "YES", "NO", this::finishAffinity);
+              }
+
+              private void showBookshelfDialog(String title, String message,
+                      String positiveText, String negativeText, Runnable positiveAction) {
+                  if (isFinishing()) return;
+                  LinearLayout card = new LinearLayout(this);
+                  card.setOrientation(LinearLayout.VERTICAL);
+                  card.setPadding(dp(24), dp(24), dp(24), dp(20));
+                  GradientDrawable cardBackground = new GradientDrawable();
+                  cardBackground.setColor(Color.WHITE);
+                  cardBackground.setCornerRadius(dp(22));
+                  card.setBackground(cardBackground);
+
+                  TextView heading = new TextView(this);
+                  heading.setText(title);
+                  heading.setTextColor(Color.rgb(28, 28, 32));
+                  heading.setTextSize(19);
+                  heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                  heading.setGravity(Gravity.CENTER);
+                  card.addView(heading, new LinearLayout.LayoutParams(
+                      ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                  TextView body = new TextView(this);
+                  body.setText(message);
+                  body.setTextColor(Color.rgb(85, 85, 92));
+                  body.setTextSize(14);
+                  body.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
+                      ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  bodyParams.topMargin = dp(12);
+                  bodyParams.bottomMargin = dp(22);
+                  card.addView(body, bodyParams);
+
+                  LinearLayout actions = new LinearLayout(this);
+                  actions.setOrientation(LinearLayout.HORIZONTAL);
+                  actions.setGravity(Gravity.CENTER);
+                  card.addView(actions, new LinearLayout.LayoutParams(
+                      ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                  AlertDialog dialog = new AlertDialog.Builder(this).create();
+                  Button yes = createCapsuleButton(positiveText);
+                  Button no = createCapsuleButton(negativeText);
+                  LinearLayout.LayoutParams yesParams = new LinearLayout.LayoutParams(0, dp(46), 1f);
+                  yesParams.setMargins(dp(4), 0, dp(4), 0);
+                  actions.addView(yes, yesParams);
+                  LinearLayout.LayoutParams noParams = new LinearLayout.LayoutParams(0, dp(46), 1f);
+                  noParams.setMargins(dp(4), 0, dp(4), 0);
+                  actions.addView(no, noParams);
+                  yes.setOnClickListener(v -> {
+                      dialog.dismiss();
+                      if (positiveAction != null) positiveAction.run();
+                  });
+                  no.setOnClickListener(v -> dialog.dismiss());
+                  dialog.setView(card);
+                  dialog.setCancelable(true);
+                  dialog.show();
+                  if (dialog.getWindow() != null) {
+                      dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+                      dialog.getWindow().setLayout(dp(320), ViewGroup.LayoutParams.WRAP_CONTENT);
+                  }
+              }
+
+              private Button createCapsuleButton(String label) {
+                  Button button = new Button(this);
+                  button.setText(label);
+                  button.setTextColor(Color.WHITE);
+                  button.setTextSize(14);
+                  button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                  button.setAllCaps(true);
+                  button.setPadding(dp(12), 0, dp(12), 0);
+                  GradientDrawable background = new GradientDrawable();
+                  background.setColor(Color.rgb(232, 25, 44));
+                  background.setCornerRadius(dp(999));
+                  button.setBackground(background);
+                  return button;
               }
 
               @Override
@@ -197,14 +315,11 @@ jobs:
               private void showUpdateDialog(String versionName, String message, String apkUrl) {
                   if (isFinishing() || updateDialogShowing) return;
                   updateDialogShowing = true;
-                  new AlertDialog.Builder(this)
-                      .setTitle("নতুন আপডেট পাওয়া গেছে")
-                      .setMessage(message + "\n\nসংস্করণ: " + versionName)
-                      .setCancelable(true)
-                      .setPositiveButton("এখনই আপডেট করুন", (dialog, which) -> startApkDownload(apkUrl))
-                      .setNegativeButton("পরে করব", (dialog, which) -> dialog.dismiss())
-                      .setOnDismissListener(dialog -> updateDialogShowing = false)
-                      .show();
+                  showBookshelfDialog(
+                      "নতুন আপডেট পাওয়া গেছে",
+                      message + "\\n\\nসংস্করণ: " + versionName,
+                      "UPDATE", "LATER", () -> startApkDownload(apkUrl));
+                  updateDialogShowing = false;
               }
 
               private void startApkDownload(String apkUrl) {
