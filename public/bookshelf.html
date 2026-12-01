@@ -63,7 +63,7 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px));z-index:20}
 .nv{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--mu);font:inherit;font-size:.72rem;cursor:pointer}
 .nv svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.nv.on{color:var(--ac)}.nv[data-id="settings"] svg{width:28px;height:28px;padding:5px;border-radius:50%;background:color-mix(in srgb,var(--ac) 12%,var(--card));stroke-width:2.1}.nv[data-id="settings"].on svg{background:var(--ac);color:#fff;stroke:#fff;box-shadow:0 3px 10px color-mix(in srgb,var(--ac) 28%,transparent)}
+.nv.on{color:var(--ac)}.nv[data-id="settings"] svg{width:24px;height:24px;padding:0;border-radius:50%;background:none;stroke-width:1.7}
 select{font:inherit;padding:8px 10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:9px;flex:1 1 140px;min-width:0}
 .av{overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
 .car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 16px;padding:0 16px 4px}
@@ -978,7 +978,7 @@ function offerSection(){
 
 
 
-const I={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',shelf:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 6l4-1 2.5 14-4 1z"/>',wish:'<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/>',done:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.4l-.1-.2a1.7 1.7 0 0 0-1.6-1.1 1.7 1.7 0 0 0-1.6 1.1l-.1.2H5.7l-.1-.2a1.7 1.7 0 0 0-1.6-1.1l-.2.1-1.7-2.9.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H1v-3.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1L4 4.7l.2.1a1.7 1.7 0 0 0 1.8-.2l.2-.1h3.4l.1.2a1.7 1.7 0 0 0 1.6 1.1 1.7 1.7 0 0 0 1.6-1.1l.1-.2h3.4l.1.2a1.7 1.7 0 0 0 1.6 1.1l.2-.1 1.7 2.9-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V15h-.2a1.7 1.7 0 0 0-1.5 0z"/>',lent:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>',offers:'<path d="M20.5 13.5 13 21l-10-10V3h8z"/><circle cx="7.5" cy="7.5" r="1"/>'};
+const I={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',shelf:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 6l4-1 2.5 14-4 1z"/>',wish:'<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/>',done:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',settings:'<circle cx="12" cy="12" r="9"/><path d="M7.5 9h9M7.5 12h9M7.5 15h9"/><circle cx="10" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="14" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="11" cy="15" r="1" fill="currentColor" stroke="none"/>',lent:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>',offers:'<path d="M20.5 13.5 13 21l-10-10V3h8z"/><circle cx="7.5" cy="7.5" r="1"/>'};
 // Only a complete, still-active loan record should lock a book.
 // Ignore malformed/stale records that have no valid book ID or borrower.
 const activeLoanForId=bookId=>bookId!=null&&S.loans.find(l=>l&&l.bookId!=null&&String(l.bookId).trim()!==''&&String(l.bookId)===String(bookId)&&typeof l.person==='string'&&l.person.trim()!==''&&!l.ret);
