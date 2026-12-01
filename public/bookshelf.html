@@ -733,6 +733,7 @@ function addSheet(){
   <div id="single-book-form"><div class="row" style="margin:12px 0"><div class="sgc" id="cv-prev" style="flex:0 0 64px;height:90px;font-size:1.4rem">📖</div><label class="b g fl">বইয়ের ছবি বাছুন<input type="file" id="n-cover" accept="image/*"></label></div>
   <div class="row"><input type="text" id="n-t" placeholder="বইয়ের নাম"><input type="text" id="n-a" placeholder="লেখক"></div>
   <div class="row" style="margin-top:9px;align-items:center"><button type="button" class="b g" data-act="searchcover" id="search-cover-btn" style="border:1px solid var(--ac);color:var(--ac);border-radius:999px;padding:7px 16px">⌕ কভার খুঁজুন</button><span class="a" id="cover-search-status" aria-live="polite"></span></div>
+  <div class="a" style="font-size:.72rem;margin:4px 0 8px">⭐ ${APP_LANG==='en'?'Enter the book title and author, then tap “Find Cover” to search automatically.':'বইয়ের নাম ও লেখকের নাম লিখে “কভার খুঁজুন” বাটনে ক্লিক করুন। স্বয়ংক্রিয়ভাবে কভার খুঁজে পাওয়া যাবে।'}</div>
   <div id="cover-search-results" class="cover-search-results"></div>
   <div class="row" style="margin-top:9px"><input type="text" id="n-pub" placeholder="প্রকাশনী (ঐচ্ছিক)"><input type="number" min="1" id="n-p" placeholder="মোট পৃষ্ঠা"><input type="number" min="0" id="n-r" placeholder="কত পৃষ্ঠা পড়েছেন"><input type="number" min="0" id="n-price" placeholder="ক্রয়মূল্য (৳, ঐচ্ছিক)"></div>
   <div class="a" style="margin-top:8px">শেলফের বইয়ের ক্ষেত্রে প্রকাশনী ও পৃষ্ঠা সংখ্যা ঐচ্ছিক।</div>
