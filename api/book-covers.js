@@ -63,7 +63,7 @@ async function rokomari(title, author) {
       });
       if (googleResponse.ok) {
         const googleHtml = await googleResponse.text();
-        const found = googleHtml.match(/https?:\\/\\/www\\.rokomari\\.com\\/book\\/[A-Za-z0-9_\\/-]+/g) || [];
+        const found = googleHtml.match(/https?:[^\"'\\s<>]*www[.]rokomari[.]com[/]book[/][A-Za-z0-9_/-]+/g) || [];
         found.forEach(function (href) {
           if (links.length < 6 && !links.includes(href)) links.push(href);
         });
