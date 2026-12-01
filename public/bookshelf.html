@@ -680,14 +680,25 @@ async function searchBookCovers(){
   const button=document.getElementById('search-cover-btn');
   if(!title){toast('আগে বইয়ের নাম লিখুন');document.getElementById('n-t')?.focus();return}
   button.disabled=true;status.textContent='কভার খোঁজা হচ্ছে…';results.innerHTML='';
+  window.__bookCoverResults=[];
   try{
-    const url='/api/book-covers?title='+encodeURIComponent(title)+'&author='+encodeURIComponent(author);
-    const response=await fetch(url,{headers:{Accept:'application/json'}});
-    if(!response.ok)throw new Error('HTTP '+response.status);
-    const data=await response.json();
+    const response=await fetch('https://ylcvmhhhobygimexjwve.supabase.co/functions/v1/book-cover-search',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'apikey':'sb_publishable_YX2kURCpz77q8TO3XT2MDA_gopuQhk7',
+        'Authorization':'Bearer sb_publishable_YX2kURCpz77q8TO3XT2MDA_gopuQhk7'
+      },
+      body:JSON.stringify({title,author})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||data.message||('HTTP '+response.status));
     const items=Array.isArray(data.results)?data.results:[];
     window.__bookCoverResults=items;
-    if(!items.length){status.textContent='কোনো কভার পাওয়া যায়নি। বইয়ের নাম/লেখক যাচাই করে আবার চেষ্টা করুন।';return}
+    if(!items.length){
+      status.textContent='কোনো কভার পাওয়া যায়নি। অন্য বানানে আবার চেষ্টা করুন।';
+      return;
+    }
     status.textContent=items.length+'টি কভার পাওয়া গেছে — পছন্দের ছবিতে চাপ দিন';
     results.innerHTML=items.map((item,index)=>{
       const safeUrl=String(item.url||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
@@ -697,7 +708,7 @@ async function searchBookCovers(){
     }).join('');
   }catch(error){
     console.error('Book cover search failed:',error);
-    status.textContent='কভার খোঁজা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।';
+    status.textContent='কভার সার্চে সমস্যা হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
   }finally{button.disabled=false}
 }
 document.addEventListener('click',event=>{
