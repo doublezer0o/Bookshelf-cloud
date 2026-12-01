@@ -317,7 +317,7 @@ jobs:
                   updateDialogShowing = true;
                   showBookshelfDialog(
                       "নতুন আপডেট পাওয়া গেছে",
-                      message + "\\n\\nসংস্করণ: " + versionName,
+                      message + "\n\nসংস্করণ: " + versionName,
                       "UPDATE", "LATER", () -> startApkDownload(apkUrl));
                   updateDialogShowing = false;
               }
