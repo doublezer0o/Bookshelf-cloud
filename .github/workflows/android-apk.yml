@@ -168,13 +168,8 @@ jobs:
                   return super.dispatchTouchEvent(event);
               }
 
-              @Override
-              public void onBackPressed() {
-                  showBookshelfDialog(
-                      "অ্যাপ থেকে বের হবেন?",
-                      "আপনি কি সত্যিই Bookshelf অ্যাপটি বন্ধ করতে চান?",
-                      "YES", "NO", this::finishAffinity);
-              }
+              // Capacitor App plugin owns Android Back events and forwards them to src/App.jsx.
+              // The web app decides whether to restore the previous screen or confirm exit on Dashboard.
 
               private void showBookshelfDialog(String title, String message,
                       String positiveText, String negativeText, Runnable positiveAction) {
