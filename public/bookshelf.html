@@ -696,7 +696,7 @@ async function searchBookCovers(){
     const items=Array.isArray(data.results)?data.results:[];
     window.__bookCoverResults=items;
     if(!items.length){
-      status.textContent='কোনো কভার পাওয়া যায়নি। অন্য বানানে আবার চেষ্টা করুন।';
+      const d=data.diagnostics||{};status.textContent='কোনো কভার পাওয়া যায়নি। সার্চ পরীক্ষা: '+(d.productPagesFound??'?')+'টি বইয়ের পেজ, '+(d.extractedImageCount??'?')+'টি ছবি পাওয়া গেছে।';
       return;
     }
     status.textContent=items.length+'টি কভার পাওয়া গেছে — পছন্দের ছবিতে চাপ দিন';
@@ -704,7 +704,7 @@ async function searchBookCovers(){
       const safeUrl=String(item.url||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
       const safeTitle=String(item.title||title).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
       const safeSource=String(item.source||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-      return '<button type="button" class="cover-search-item" data-cover-result="'+index+'"><img loading="lazy" referrerpolicy="no-referrer" src="'+safeUrl+'" alt="বইয়ের কভার"><strong>'+safeTitle+'</strong><small>'+safeSource+'</small></button>';
+      return '<button type="button" class="cover-search-item" data-cover-result="'+index+'"><img loading="lazy" referrerpolicy="no-referrer" src="'+safeUrl+'" alt="বইয়ের কভার" onerror="this.closest(\'.cover-search-item\').classList.add(\'cover-image-error\');this.alt=\'ছবি লোড হয়নি\'"><strong>'+safeTitle+'</strong><small>'+safeSource+'</small></button>';
     }).join('');
   }catch(error){
     console.error('Book cover search failed:',error);
