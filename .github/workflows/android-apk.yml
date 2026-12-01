@@ -474,3 +474,5 @@ jobs:
             android/app/build/outputs/apk/release/Bookshelf.apk
             android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: warn
+
+# Manual rebuild trigger: 2026-12-01
