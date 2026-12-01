@@ -45,17 +45,32 @@ async function bingImages(title, author) {
   });
   if (!response.ok) return [];
   const html = await response.text();
-  const matches = html.match(/"murl":"[^"]+"/g) || [];
   const output = [];
-  for (const match of matches) {
+  const add = function (url, caption) {
+    if (!url || !(url.startsWith('https://') || url.startsWith('http://'))) return;
+    if (output.some(function (item) { return item.url === url; })) return;
+    output.push({ url: url, title: caption || title, source: 'Bing Images' });
+  };
+  // Bing currently embeds image metadata in HTML-escaped JSON inside m="...".
+  const blocks = html.match(/m="[^"]+"/g) || [];
+  for (const block of blocks) {
     try {
-      const parsed = JSON.parse('{' + match + '}');
-      const url = parsed.murl;
-      if (url && (url.startsWith('https://') || url.startsWith('http://')) && !output.some(function (item) { return item.url === url; })) {
-        output.push({ url: url, title: title, source: 'Bing Images' });
-      }
+      const jsonText = block.slice(3, -1).replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'");
+      const data = JSON.parse(jsonText);
+      add(data.murl, data.t);
     } catch (e) {}
     if (output.length >= 15) break;
+  }
+  // Also support older Bing markup where murl is emitted as a plain JSON field.
+  if (!output.length) {
+    const matches = html.match(/"murl":"[^"]+"/g) || [];
+    for (const match of matches) {
+      try {
+        const data = JSON.parse('{' + match + '}');
+        add(data.murl, title);
+      } catch (e) {}
+      if (output.length >= 15) break;
+    }
   }
   return output;
 }
