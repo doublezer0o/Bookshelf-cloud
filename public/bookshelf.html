@@ -1331,7 +1331,7 @@ render();
 let _cloudLoaded=false;
 window.addEventListener('message',e=>{
   if(e.origin!==location.origin||!e.data||typeof e.data!=='object')return;
-  if(e.data.type==='BOOKSHELF_NEW_NOTIFICATION'){showNoticeToast(e.data.data);}
+  if(e.data.type==='BOOKSHELF_NEW_NOTIFICATION'){const n=e.data.data;if(n?.image_url){const preload=new Image();preload.decoding='async';preload.src=n.image_url;}showNoticeToast(n);}
   if(e.data.type==='BOOKSHELF_GUEST_MODE'){
     IS_GUEST_MODE=!!e.data.data?.guest;
     render();
