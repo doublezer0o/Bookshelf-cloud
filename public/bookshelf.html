@@ -643,7 +643,7 @@ function bookDetail(b){
 }
 
 const AVSVG='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6"/></svg>';
-let SO=false,AM=false,COVER='',SUG=[],BID=null,EB=false,PE=false,ECOVER='',NT=false,NIMG='',NGALLERY=null,LSEL=[],PREV='home',LF=false,LPK=null,LB=false,LINEADD=false,IMGADD=false,USER_ROLE='user',NOTICE_DETAIL=null,NOTICE_TOAST=null,NOTICE_TIMER=null;
+let SO=false,AM=false,COVER='',SUG=[],BID=null,EB=false,PE=false,ECOVER='',NT=false,NIMG='',NGALLERY=null,LSEL=[],PREV='home',LF=false,LPK=null,LB=false,LINEADD=false,IMGADD=false,USER_ROLE='user',NOTICE_DETAIL=null,NOTICE_TOAST=null,NOTICE_TIMER=null,NOTICE_QUEUE=[];
 // Keep an in-app route stack so Android's hardware Back returns to the
 // previously visited screen instead of closing the WebView immediately.
 function routeSnapshot(){return {tab,wid,BID,NGALLERY,LPK,ACCTOPEN,PREV,NOTICE_DETAIL};}
@@ -665,12 +665,14 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 function reshuffle(){const own=S.books.filter(b=>b.owned),un=own.filter(b=>!done(b));SUG=shuffle((un.length?un:own).map(b=>b.id)).slice(0,8)}
 function readImg(file,max,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.75))};im.src=r.result};r.readAsDataURL(file)}
 function showNoticeToast(n){
-  if(!n||!n.title)return;NOTICE_TOAST=n;document.getElementById('bookshelf-notice-toast')?.remove();
+  if(!n||!n.title)return;
+  if(NOTICE_TOAST){if(!NOTICE_QUEUE.some(x=>x.id===n.id))NOTICE_QUEUE.push(n);return;}
+  NOTICE_TOAST=n;document.getElementById('bookshelf-notice-toast')?.remove();
   const box=document.createElement('div');box.id='bookshelf-notice-toast';
   box.style.cssText='position:fixed;z-index:9999;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;right:12px;max-width:620px;margin:auto;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:16px;padding:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);cursor:pointer;animation:ex .2s ease';
   let book=null;try{if(n.body?.startsWith('BOOKSHELF_BOOK::'))book=JSON.parse(n.body.slice('BOOKSHELF_BOOK::'.length));}catch(e){}const preview=book?([book.title,book.author?'লেখক: '+book.author:''].filter(Boolean).join(' · ')):(n.body||'বিস্তারিত দেখতে ট্যাপ করুন').replace(/\\s+/g,' ').trim();
   box.innerHTML='<div style="font-weight:750;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(n.title)+'</div><div style="font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px">'+esc(preview)+'</div>';
-  box.addEventListener('click',()=>openNoticeDetail(n));document.body.appendChild(box);clearTimeout(NOTICE_TIMER);NOTICE_TIMER=setTimeout(()=>{box.remove();NOTICE_TOAST=null},3000);
+  box.addEventListener('click',()=>openNoticeDetail(n));document.body.appendChild(box);clearTimeout(NOTICE_TIMER);NOTICE_TIMER=setTimeout(()=>{box.remove();NOTICE_TOAST=null;const next=NOTICE_QUEUE.shift();if(next)showNoticeToast(next)},3000);
 }
 function openNoticeDetail(n){clearTimeout(NOTICE_TIMER);document.getElementById('bookshelf-notice-toast')?.remove();NOTICE_TOAST=null;beginRouteChange();NOTICE_DETAIL=n;finishRouteChange();render();}
 function noticeDetailMarkup(){
@@ -1217,7 +1219,7 @@ document.addEventListener('click',e=>{
   if(a==='gosearch'){tab='search';BID=null;finishRouteChange();scrollTo(0,0);render();return}
   if(a==='notifications'){if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_OPEN_NOTIFICATIONS'},location.origin);return}
   if(a==='openadmin'){if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_OPEN_SUPER_ADMIN'},location.origin);return}
-  if(a==='noticeback'){if(history.state&&history.state.bookshelf)history.back();else{NOTICE_DETAIL=null;render()}return}
+  if(a==='noticeback'){if(history.state&&history.state.bookshelf)history.back();else{NOTICE_DETAIL=null;render()}const next=NOTICE_QUEUE.shift();if(next)setTimeout(()=>showNoticeToast(next),180);return}
   if(a==='noticedelete'){const id=NOTICE_DETAIL?.id;window.parent.postMessage({type:'BOOKSHELF_DELETE_NOTIFICATION',data:{id}},window.location.origin);NOTICE_DETAIL=null;render();return}
   if(a==='gosettings'){if(tab==='settings')tab=PREV;else{PREV=tab;tab='settings'}finishRouteChange();scrollTo(0,0);render();return}
   if(a==='openprofile'){if(tab==='profile'){if(history.state&&history.state.bookshelf)history.back();else{tab=PROFILE_RETURN||'home';render()}return}if(tab==='profile-edit'){tab='profile';render();return}PROFILE_RETURN=tab;tab='profile';scrollTo(0,0);finishRouteChange();render();return}
