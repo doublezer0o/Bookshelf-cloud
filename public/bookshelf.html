@@ -696,7 +696,7 @@ async function searchBookCovers(){
     const items=Array.isArray(data.results)?data.results:[];
     window.__bookCoverResults=items;
     if(!items.length){
-      const d=data.diagnostics||{};status.textContent='কোনো কভার পাওয়া যায়নি। সার্চ পরীক্ষা: '+(d.productPagesFound??'?')+'টি বইয়ের পেজ, '+(d.extractedImageCount??'?')+'টি ছবি পাওয়া গেছে।';
+      const d=data.diagnostics||{};status.textContent='কভার মেলেনি। পরীক্ষা: '+(d.productPagesFound??'?')+'টি বইয়ের পেজ, '+(d.extractedImageCount??'?')+'টি পেজ/API ছবি, '+(d.imageSearchCandidates??'?')+'টি ইমেজ-সার্চ ফলাফল।';
       return;
     }
     status.textContent=items.length+'টি কভার পাওয়া গেছে — পছন্দের ছবিতে চাপ দিন';
