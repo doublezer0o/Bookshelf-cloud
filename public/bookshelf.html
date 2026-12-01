@@ -723,6 +723,9 @@ document.addEventListener('click',event=>{
   item.classList.add('selected');
   const status=document.getElementById('cover-search-status');
   if(status)status.textContent='কভার নির্বাচন করা হয়েছে';
+  // Once a cover is selected, hide every suggestion card.
+  const results=document.getElementById('cover-search-results');
+  if(results)results.innerHTML='';
 });
 
 function addSheet(){
