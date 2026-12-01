@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './lib/supabase';
 
-const panel = { position:'fixed', right:12, top:64, zIndex:10000, width:'min(410px, calc(100vw - 24px))', maxHeight:'calc(100dvh - 84px)', overflowY:'auto', background:'#fff', color:'#202124', border:'1px solid #e7e7eb', borderRadius:18, padding:16, boxShadow:'0 12px 40px rgba(0,0,0,.2)', fontFamily:'inherit' };
+const panel = { position:'fixed', inset:0, zIndex:10000, width:'100vw', height:'100dvh', maxHeight:'100dvh', overflowY:'auto', boxSizing:'border-box', background:'#fff', color:'#202124', border:0, borderRadius:0, padding:'max(18px, env(safe-area-inset-top)) 16px 24px', boxShadow:'none', fontFamily:'inherit' };
 const field = { width:'100%', boxSizing:'border-box', padding:'11px 12px', border:'1px solid #ddd', borderRadius:10, marginTop:6, font:'inherit', background:'#fff', color:'#222' };
 const action = { border:0, borderRadius:20, padding:'9px 14px', background:'#252525', color:'#fff', fontWeight:600, cursor:'pointer' };
 const muted = { fontSize:12, color:'#777', marginTop:4 };
@@ -39,7 +39,7 @@ export default function AdminCenter({ user }) {
   useEffect(()=>{
     const onMessage=(e)=>{
       if(e.origin!==window.location.origin)return;
-      if(e.data?.type==='BOOKSHELF_OPEN_NOTIFICATIONS'){setMode('notifications');setDetail(null);load();}
+      if(e.data?.type==='BOOKSHELF_OPEN_NOTIFICATIONS'){setMode(current=>current==='notifications'?'': 'notifications');setDetail(null);load();}
       if(e.data?.type==='BOOKSHELF_OPEN_SUPER_ADMIN'){load().then(()=>setMode('admin'));}
       if(e.data?.type==='BOOKSHELF_READY'){load();}
     };
@@ -113,7 +113,7 @@ export default function AdminCenter({ user }) {
   const close=()=>{setMode('');setDetail(null);};
   return <>
     {mode==='notifications'&&<section style={panel}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><strong style={{fontSize:17}}>নোটিফিকেশন সেন্টার</strong><button style={{...action,padding:'6px 11px'}} onClick={close}>✕</button></div>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><strong style={{fontSize:19}}>নোটিফিকেশন</strong><button style={{...action,padding:'8px 13px',borderRadius:999}} onClick={close}>🔔 বন্ধ</button></div>
       {notice&&<p style={{fontSize:13,color:'#236b3a'}}>{notice}</p>}
       {detail?<div style={{marginTop:12}}>
         <button style={{...action,background:'#666'}} onClick={()=>setDetail(null)}>← ফিরে যান</button>
