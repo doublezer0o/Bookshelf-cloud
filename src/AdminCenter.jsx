@@ -47,6 +47,7 @@ export default function AdminCenter({ user }) {
     const onMessage=(e)=>{
       if(e.origin!==window.location.origin)return;
       if(e.data?.type==='BOOKSHELF_OPEN_NOTIFICATIONS'){setMode(current=>current==='notifications'?'': 'notifications');setDetail(null);setAdminPage('menu');load();}
+      if(e.data?.type==='BOOKSHELF_DELETE_NOTIFICATION'&&e.data.data?.id){setMode('notifications');setDetail(null);dismiss(e.data.data.id);load();}
       if(e.data?.type==='BOOKSHELF_OPEN_SUPER_ADMIN'){load().then(()=>{setAdminPage('menu');setMode('admin');});}
       if(e.data?.type==='BOOKSHELF_READY'){load();}
     };
