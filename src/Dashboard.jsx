@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from './lib/supabase';
+import AdminCenter from './AdminCenter.jsx';
 
 export default function Dashboard({ user, onLogout, onLogin }) {
   const frameRef = useRef(null);
@@ -177,6 +178,7 @@ export default function Dashboard({ user, onLogout, onLogin }) {
         background: '#f5f5f8'
       }}
     >
+      {user?.id && <AdminCenter user={user} />}
       <iframe
         ref={frameRef}
         title="Bookshelf"
