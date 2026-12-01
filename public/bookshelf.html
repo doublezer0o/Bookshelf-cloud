@@ -945,10 +945,6 @@ function settingsPage(){
   </section>`;
 }
 
-  `;
-}
-  `;
-}
 function wishDetail(w){
   const all=[];w.editions.forEach(e=>e.offers.forEach(o=>all.push({p:e.publisher,site:o.site,price:o.price})));
   all.sort((a,b)=>a.price-b.price);
