@@ -51,7 +51,9 @@ export default function App() {
     const handleDashboardBack = (event) => {
       if (event.origin !== window.location.origin) return;
       if (event.data?.type !== 'BOOKSHELF_BACK_AT_DASHBOARD') return;
-      if (window.confirm('আপনি কি Bookshelf থেকে বের হতে চান?')) {
+      if (window.BookshelfNative?.showExitConfirmation) {
+        window.BookshelfNative.showExitConfirmation();
+      } else if (window.confirm('আপনি কি Bookshelf থেকে বের হতে চান?')) {
         CapacitorApp.exitApp().catch(() => {});
       }
     };
