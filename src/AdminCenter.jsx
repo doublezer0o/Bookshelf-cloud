@@ -15,12 +15,13 @@ export default function AdminCenter({ user }) {
   const [bookTitle,setBookTitle]=useState(''), [author,setAuthor]=useState(''), [description,setDescription]=useState(''), [coverUrl,setCoverUrl]=useState(''), [bookHeadline,setBookHeadline]=useState('');
   const [coverResults,setCoverResults]=useState([]), [coverStatus,setCoverStatus]=useState(''), [coverSearching,setCoverSearching]=useState(false), [profilesBusy,setProfilesBusy]=useState(false), [profilesLoaded,setProfilesLoaded]=useState(false), [adminSearch,setAdminSearch]=useState(''), [adminSearchResult,setAdminSearchResult]=useState(null), [adminSearchBusy,setAdminSearchBusy]=useState(false);
   const popupInFlight=useRef(new Set());
+  const frameReady=useRef(false);
   const [busy,setBusy]=useState(false), [notice,setNotice]=useState('');
   const isAdmin=role==='admin'||role==='super_admin', isSuper=role==='super_admin';
 
   const sendFrame=(type,data)=>document.querySelector('iframe[title="Bookshelf"]')?.contentWindow?.postMessage({type,data},window.location.origin);
   const deliverPopup=async(n)=>{
-    if(!n?.id||popupInFlight.current.has(n.id))return;
+    if(!n?.id||!frameReady.current||popupInFlight.current.has(n.id))return;
     popupInFlight.current.add(n.id);
     try{
       if(user?.id){
@@ -66,7 +67,7 @@ export default function AdminCenter({ user }) {
     }else setBooks([]);
   },[user?.id]);
 
-  useEffect(()=>{load();},[load]);
+  useEffect(()=>{if(frameReady.current)load();},[load]);
   useEffect(()=>{
     if(adminPage!=='admins'||!isSuper||profilesLoaded||!supabase)return;
     let active=true;setProfilesBusy(true);
@@ -81,7 +82,7 @@ export default function AdminCenter({ user }) {
       if(e.data?.type==='BOOKSHELF_OPEN_NOTIFICATIONS'){setMode(current=>current==='notifications'?'': 'notifications');setDetail(null);setAdminPage('menu');load();}
       if(e.data?.type==='BOOKSHELF_DELETE_NOTIFICATION'&&e.data.data?.id){setMode('notifications');setDetail(null);dismiss(e.data.data.id);load();}
       if(e.data?.type==='BOOKSHELF_OPEN_SUPER_ADMIN'){load().then(()=>{setAdminPage('menu');setMode('admin');});}
-      if(e.data?.type==='BOOKSHELF_READY'){load();}
+      if(e.data?.type==='BOOKSHELF_READY'){frameReady.current=true;load();}
     };
     window.addEventListener('message',onMessage);
     return ()=>window.removeEventListener('message',onMessage);
