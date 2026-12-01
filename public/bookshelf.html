@@ -63,7 +63,7 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px));z-index:20}
 .nv{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--mu);font:inherit;font-size:.72rem;cursor:pointer}
 .nv svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.nv.on{color:var(--ac)}
+.nv.on{color:var(--ac)}.nv[data-id="settings"] svg{width:28px;height:28px;padding:5px;border-radius:50%;background:color-mix(in srgb,var(--ac) 12%,var(--card));stroke-width:2.1}.nv[data-id="settings"].on svg{background:var(--ac);color:#fff;stroke:#fff;box-shadow:0 3px 10px color-mix(in srgb,var(--ac) 28%,transparent)}
 select{font:inherit;padding:8px 10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:9px;flex:1 1 140px;min-width:0}
 .av{overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
 .car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 16px;padding:0 16px 4px}
@@ -882,7 +882,8 @@ function profileDetailsPage(){
     ${info(APP_LANG==='en'?'Email address':'ইমেইল ঠিকানা',S.email)}
     ${info(APP_LANG==='en'?'Phone number':'ফোন নম্বর',S.phone)}
     ${info(APP_LANG==='en'?'Account created':'অ্যাকাউন্ট খোলার তারিখ',joined)}
-  </div>`;
+  </div>
+  ${!IS_GUEST_MODE?`<button class="b d" data-act="cloudlogout" style="width:100%;border-radius:999px;background:#c62828;color:#fff;border:0;padding:12px 18px;margin:4px 0 18px">${APP_LANG==='en'?'Log out':'লগআউট'}</button>`:''}`;
 }
 
 function profileEditPage(){
@@ -926,7 +927,6 @@ function profileEditPage(){
     <div class="row" style="margin-top:16px">
       <button class="b" data-act="saveprofile" style="width:100%">${APP_LANG==='en'?'Save changes':'পরিবর্তন সংরক্ষণ'}</button>
     </div>
-    ${!IS_GUEST_MODE?`<div style="margin-top:24px;padding-top:18px;border-top:1px solid var(--bd)"><button class="b d" data-act="cloudlogout" style="width:100%;border-radius:999px;background:#c62828;color:#fff;border:0">${APP_LANG==='en'?'Log out':'লগআউট'}</button></div>`:''}
   </div>`;
 }
 
