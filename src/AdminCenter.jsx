@@ -90,6 +90,23 @@ export default function AdminCenter({ user }) {
     setNotice('বইয়ের সাজেশন প্রকাশ করা হয়েছে।'); await load();
   };
 
+  const uploadImage = async (event, setter) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setNotice('শুধু JPG, PNG বা WEBP ছবি আপলোড করা যাবে।'); event.target.value = ''; return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setNotice('ছবির সাইজ ৫ MB-এর মধ্যে হতে হবে।'); event.target.value = ''; return;
+    }
+    setBusy(true); setNotice('ছবি আপলোড হচ্ছে...');
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
+    const path = user.id + '/' + Date.now() + '-' + safeName;
+    const { error } = await supabase.storage.from('notification-media').upload(path, file, { contentType: file.type, upsert: false });
+    if (error) { setNotice(error.message); setBusy(false); event.target.value = ''; return; }
+    const { data } = supabase.storage.from('notification-media').getPublicUrl(path);
+    setter(data.publicUrl); setNotice('ছবি আপলোড হয়েছে।'); setBusy(false); event.target.value = '';
+  };
   const removeNotification = async (id) => {
     if (!window.confirm('এই নোটিফিকেশনটি মুছে ফেলবেন?')) return;
     const { error } = await supabase.from('notifications').delete().eq('id', id);
@@ -133,6 +150,7 @@ export default function AdminCenter({ user }) {
           <input style={field} value={title} onChange={e => setTitle(e.target.value)} placeholder="শিরোনাম" required />
           <textarea style={{ ...field, minHeight: 78, resize: 'vertical' }} value={body} onChange={e => setBody(e.target.value)} placeholder="বিস্তারিত লিখুন" />
           <input style={field} value={imageUrl} onChange={e => setImageUrl(e.target.value)} placeholder="ছবির লিংক (ঐচ্ছিক)" />
+          <label style={{ ...muted, display: "block", marginTop: 8 }}>অথবা ছবি আপলোড করুন<input style={field} type="file" accept="image/jpeg,image/png,image/webp" onChange={e => uploadImage(e, setImageUrl)} /></label>
           {tab === 'updates' && <input style={field} value={version} onChange={e => setVersion(e.target.value)} placeholder="নতুন ভার্সন (যেমন 1.2.0)" />}
           <button disabled={busy} style={{ ...action, marginTop: 10, opacity: busy ? .6 : 1 }}>{busy ? 'প্রকাশ হচ্ছে...' : 'সবার কাছে প্রকাশ করুন'}</button>
           {tab === 'notifications' && <p style={muted}>সাধারণ নোটিফিকেশন ৩ দিন পর তালিকা থেকে নিজে থেকেই বাদ যাবে।</p>}
@@ -144,6 +162,7 @@ export default function AdminCenter({ user }) {
           <input style={field} value={author} onChange={e => setAuthor(e.target.value)} placeholder="লেখক" />
           <textarea style={{ ...field, minHeight: 65 }} value={description} onChange={e => setDescription(e.target.value)} placeholder="বই সম্পর্কে কিছু কথা" />
           <input style={field} value={coverUrl} onChange={e => setCoverUrl(e.target.value)} placeholder="প্রচ্ছদের ছবির লিংক" />
+          <label style={{ ...muted, display: "block", marginTop: 8 }}>অথবা বইয়ের প্রচ্ছদ আপলোড করুন<input style={field} type="file" accept="image/jpeg,image/png,image/webp" onChange={e => uploadImage(e, setCoverUrl)} /></label>
           <button disabled={busy} style={{ ...action, marginTop: 10 }}>{busy ? 'প্রকাশ হচ্ছে...' : 'সাজেশন প্রকাশ করুন'}</button>
         </form>}
 
