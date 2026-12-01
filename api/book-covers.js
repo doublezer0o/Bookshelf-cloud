@@ -102,12 +102,13 @@ async function rokomari(title, author) {
     if (href.startsWith('/')) href = 'https://www.rokomari.com' + href;
     if (href.startsWith('https://www.rokomari.com/')) links.push(href);
   }
-  // Search-engine index fallback: Rokomari, eBoighar and Bangladeshi publisher/store pages.
+  // Search-engine fallback for Bangladesh book-store/product pages.
   if (!links.length) {
-    const query = '("' + title + '" ' + author + ') (site:rokomari.com/book OR site:eboighar.com/bn/booksdetails OR site:axia.com.bd/books)';
+    const query = '"' + title + '" "' + author + '" book cover';
     const engines = [
-      'https://www.google.com/search?q=' + encodeURIComponent(query),
-      'https://www.bing.com/search?q=' + encodeURIComponent(query)
+      'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(query),
+      'https://www.bing.com/search?q=' + encodeURIComponent(query),
+      'https://www.google.com/search?q=' + encodeURIComponent(query)
     ];
     for (const engineUrl of engines) {
       try {
@@ -116,12 +117,23 @@ async function rokomari(title, author) {
         });
         if (!engineResponse.ok) continue;
         const engineHtml = await engineResponse.text();
-        const found = engineHtml.match(/https?:[^"'\\s<>]+/g) || [];
-        found.forEach(function (raw) {
-          const href = raw.replace(/&amp;.*$/, '').replace(/[),.;]+$/, '');
-          const allowed = href.includes('rokomari.com/book/') ||
-            href.includes('eboighar.com/bn/booksdetails/') ||
-            href.includes('axia.com.bd/books/');
+        const hrefs = engineHtml.match(/href=["'][^"']+["']/g) || [];
+        hrefs.forEach(function (attribute) {
+          let href = attribute.slice(6, -1).replace(/&amp;/g, '&');
+          try {
+            if (href.includes('duckduckgo.com/l/')) {
+              const parsed = new URL(href, 'https://duckduckgo.com');
+              href = parsed.searchParams.get('uddg') || href;
+            }
+            href = decodeURIComponent(href);
+          } catch (e) {}
+          const allowed = href.startsWith('http') && (
+            href.includes('rokomari.com/book/') ||
+            href.includes('eboighar.com/') ||
+            href.includes('axia.com.bd/books/') ||
+            href.includes('wafilife.com/') ||
+            href.includes('boibazar.com/')
+          );
           if (allowed && links.length < 8 && !links.includes(href)) links.push(href);
         });
         if (links.length) break;
