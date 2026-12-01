@@ -169,6 +169,6 @@ export default function AdminCenter({ user }) {
       {adminPage==='admins'&&isSuper&&<div style={{marginTop:18}}><strong>Admin নিয়ন্ত্রণ</strong><p style={muted}>শুধু Super Admin Admin নিয়োগ বা বাতিল করতে পারবেন।</p>
         {profiles.filter(p=>p.id!==user.id&&p.role!=='super_admin').map(person=><div key={person.id} style={{...card,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><div style={{minWidth:0,overflowWrap:'anywhere',fontSize:13}}>{person.email||'ইমেইল নেই'}<div style={muted}>{person.role==='admin'?'Admin':'সাধারণ ব্যবহারকারী'}</div></div><button style={{...action,background:person.role==='admin'?'#a33':'#276b45'}} onClick={()=>changeAdmin(person,person.role!=='admin')}>{person.role==='admin'?'বাতিল':'Admin করুন'}</button></div>)}
       </div>}
-    </section>}}
+    </section>}
   </>;
 }
