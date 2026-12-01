@@ -88,9 +88,16 @@ export default function Dashboard({ user, onLogout, onLogin }) {
 
           cloudReady.current = true;
 
+          const { data: profileRole } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', user.id)
+            .maybeSingle();
+
           sendToBookshelf('BOOKSHELF_PROFILE', {
             name: accountName,
             email: accountEmail,
+            role: profileRole?.role || 'user',
             createdAt: user.created_at || ''
           });
 
