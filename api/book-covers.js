@@ -123,6 +123,7 @@ export default async function handler(req, res) {
   const title = String((req.query && req.query.title) || '').trim().slice(0, 160);
   const author = String((req.query && req.query.author) || '').trim().slice(0, 120);
   if (!title) return res.status(400).json({ error: 'Book title is required' });
+  const names = ['Rokomari/local stores', 'Bing Images', 'Google Books', 'Open Library'];
   const found = await Promise.allSettled([
     rokomari(title, author), bingImages(title, author), googleBooks(title, author), openLibrary(title, author)
   ]);
@@ -136,5 +137,12 @@ export default async function handler(req, res) {
       results.push(item);
     });
   });
-  return res.status(200).json({ results: results.slice(0, 18) });
+  return res.status(200).json({
+    results: results.slice(0, 18),
+    sources: found.map(function (result, index) {
+      return { name: names[index], ok: result.status === 'fulfilled',
+        count: result.status === 'fulfilled' ? result.value.length : 0,
+        error: result.status === 'rejected' ? String(result.reason && result.reason.message || result.reason) : undefined };
+    })
+  });
 }
