@@ -38,50 +38,52 @@ async function openLibrary(title, author) {
     return { url: 'https://covers.openlibrary.org/b/id/' + doc.cover_i + '-L.jpg', title: doc.title || title, source: 'Open Library' };
   }).filter(Boolean);
 }
+function latinizeBangla(value) {
+  const map = {
+    'অ':'o','আ':'a','ই':'i','ঈ':'i','উ':'u','ঊ':'u','ঋ':'ri','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou',
+    'া':'a','ি':'i','ী':'i','ু':'u','ূ':'u','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou',
+    'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'ch','জ':'j','ঝ':'jh','ঞ':'n',
+    'ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n',
+    'প':'p','ফ':'f','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ল':'l','শ':'sh','ষ':'sh',
+    'স':'s','হ':'h','ড়':'r','ঢ়':'rh','য়':'y','ং':'ng','ঃ':'h','ঁ':'n','্':'','ৎ':'t',
+    'ৱ':'w','ড়':'r','ঢ়':'rh'
+  };
+  return Array.from(String(value || '')).map(function (ch) { return map[ch] !== undefined ? map[ch] : ch; }).join('').replace(/\\s+/g, ' ').trim();
+}
 async function bingImages(title, author) {
-  const query = [title, author, 'book cover'].filter(Boolean).join(' ');
-  const urls = [
-    'https://www.bing.com/images/async?q=' + encodeURIComponent(query) + '&first=1&count=35&adlt=off',
-    'https://www.bing.com/images/search?q=' + encodeURIComponent(query)
+  const latinTitle = latinizeBangla(title);
+  const latinAuthor = latinizeBangla(author);
+  const variants = [
+    [title, author, 'book cover'].filter(Boolean).join(' '),
+    [latinTitle, latinAuthor, 'book cover'].filter(Boolean).join(' ')
   ];
-  let html = '';
-  for (const searchUrl of urls) {
-    try {
-      const response = await fetch(searchUrl, {
-        headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' }
-      });
-      if (response.ok) {
-        html = await response.text();
-        if (html.includes('murl') || html.includes('iusc')) break;
-      }
-    } catch (e) {}
-  }
   const output = [];
   const add = function (url, caption) {
     if (!url || !(url.startsWith('https://') || url.startsWith('http://'))) return;
-    const relevance = Math.max(score(title, caption || ''), author ? score(author, caption || '') : 0);
-    if (relevance < 0.12) return;
-    if (output.some(function (item) { return item.url === url; })) return;
+    const relevance = Math.max(
+      score(title, caption || ''), score(latinTitle, caption || ''),
+      author ? score(author, caption || '') : 0, latinAuthor ? score(latinAuthor, caption || '') : 0
+    );
+    if (relevance < 0.12 || output.some(function (item) { return item.url === url; })) return;
     output.push({ url: url, title: caption || title, source: 'Bing Images' });
   };
-  const blocks = html.match(/m="[^"]+"/g) || [];
-  for (const block of blocks) {
+  for (const query of variants) {
+    const searchUrl = 'https://www.bing.com/images/async?q=' + encodeURIComponent(query) + '&first=1&count=35&adlt=off';
     try {
-      const jsonText = block.slice(3, -1).replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'");
-      const data = JSON.parse(jsonText);
-      add(data.murl, data.t);
-    } catch (e) {}
-    if (output.length >= 15) break;
-  }
-  if (!output.length) {
-    const matches = html.match(/"murl":"[^"]+"/g) || [];
-    for (const match of matches) {
-      try {
-        const data = JSON.parse('{' + match + '}');
-        add(data.murl, title);
-      } catch (e) {}
+      const response = await fetch(searchUrl, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' } });
+      if (!response.ok) continue;
+      const html = await response.text();
+      const blocks = html.match(/m="[^"]+"/g) || [];
+      for (const block of blocks) {
+        try {
+          const jsonText = block.slice(3, -1).replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'");
+          const data = JSON.parse(jsonText);
+          add(data.murl, data.t);
+        } catch (e) {}
+        if (output.length >= 15) break;
+      }
       if (output.length >= 15) break;
-    }
+    } catch (e) {}
   }
   return output;
 }
