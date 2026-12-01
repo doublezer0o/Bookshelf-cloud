@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './lib/supabase';
 
 const panel = { position:'fixed', inset:0, zIndex:10000, width:'100vw', height:'100dvh', maxHeight:'100dvh', overflowY:'auto', boxSizing:'border-box', background:'#fff', color:'#202124', border:0, borderRadius:0, padding:'max(18px, env(safe-area-inset-top)) 16px 24px', boxShadow:'none', fontFamily:'inherit' };
@@ -13,32 +13,64 @@ export default function AdminCenter({ user }) {
   const [items,setItems]=useState([]), [books,setBooks]=useState([]), [profiles,setProfiles]=useState([]), [dismissed,setDismissed]=useState([]);
   const [title,setTitle]=useState(''), [body,setBody]=useState(''), [imageUrl,setImageUrl]=useState('');
   const [bookTitle,setBookTitle]=useState(''), [author,setAuthor]=useState(''), [description,setDescription]=useState(''), [coverUrl,setCoverUrl]=useState(''), [bookHeadline,setBookHeadline]=useState('');
-  const [coverResults,setCoverResults]=useState([]), [coverStatus,setCoverStatus]=useState(''), [coverSearching,setCoverSearching]=useState(false), [profilesBusy,setProfilesBusy]=useState(false), [profilesLoaded,setProfilesLoaded]=useState(false);
+  const [coverResults,setCoverResults]=useState([]), [coverStatus,setCoverStatus]=useState(''), [coverSearching,setCoverSearching]=useState(false), [profilesBusy,setProfilesBusy]=useState(false), [profilesLoaded,setProfilesLoaded]=useState(false), [adminSearch,setAdminSearch]=useState(''), [adminSearchResult,setAdminSearchResult]=useState(null), [adminSearchBusy,setAdminSearchBusy]=useState(false);
+  const popupInFlight=useRef(new Set());
   const [busy,setBusy]=useState(false), [notice,setNotice]=useState('');
   const isAdmin=role==='admin'||role==='super_admin', isSuper=role==='super_admin';
 
   const sendFrame=(type,data)=>document.querySelector('iframe[title="Bookshelf"]')?.contentWindow?.postMessage({type,data},window.location.origin);
+  const deliverPopup=async(n)=>{
+    if(!n?.id||popupInFlight.current.has(n.id))return;
+    popupInFlight.current.add(n.id);
+    try{
+      if(user?.id){
+        const {error}=await supabase.from('notification_popup_views').insert({user_id:user.id,notification_id:n.id});
+        if(error){if(error.code==='23505')return;console.error('Notification popup view error:',error);return;}
+      }else{
+        let seen=[];try{seen=JSON.parse(localStorage.getItem('bookshelf_guest_popup_seen_v1')||'[]');}catch(e){}
+        if(seen.includes(n.id))return;
+        seen=[...seen,n.id].slice(-1000);
+        localStorage.setItem('bookshelf_guest_popup_seen_v1',JSON.stringify(seen));
+      }
+      if(n.image_url){const img=new Image();img.src=n.image_url;}
+      sendFrame('BOOKSHELF_NEW_NOTIFICATION',n);
+    }finally{popupInFlight.current.delete(n.id);}
+  };
+
   const load=useCallback(async()=>{
-    if(!supabase||!user?.id)return;
+    if(!supabase)return;
     const now=new Date().toISOString();
-    const [profileRes,rowsRes,dismissRes,bookRes]=await Promise.all([
-      supabase.from('profiles').select('role').eq('id',user.id).maybeSingle(),
-      supabase.from('notifications').select('id,title,body,image_url,created_at,expires_at').eq('is_published',true).eq('kind','announcement').or('expires_at.is.null,expires_at.gt.'+now).gte('created_at',threeDaysAgo()).order('created_at',{ascending:false}).limit(100),
-      supabase.from('user_notification_dismissals').select('notification_id').eq('user_id',user.id),
-      supabase.from('suggested_books').select('id,title,author,description,cover_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(100)
-    ]);
+    const profileRes=user?.id?await supabase.from('profiles').select('role').eq('id',user.id).maybeSingle():{data:null};
+    const rowsRes=await supabase.from('notifications').select('id,title,body,image_url,created_at,expires_at').eq('is_published',true).eq('kind','announcement').or('expires_at.is.null,expires_at.gt.'+now).gte('created_at',threeDaysAgo()).order('created_at',{ascending:false}).limit(100);
+    const dismissRes=user?.id?await supabase.from('user_notification_dismissals').select('notification_id').eq('user_id',user.id):{data:[]};
     const currentRole=profileRes.data?.role||'user';
     setRole(currentRole);
-    if(!rowsRes.error){setItems(rowsRes.data||[]);(rowsRes.data||[]).forEach(n=>{if(n.image_url){const img=new Image();img.src=n.image_url;}});}
-    setDismissed((dismissRes.data||[]).map(x=>x.notification_id));
-    setBooks(bookRes.data||[]);
+    if(!rowsRes.error){
+      const rows=rowsRes.data||[];
+      setItems(rows);
+      rows.forEach(n=>{if(n.image_url){const img=new Image();img.src=n.image_url;}});
+      let seenIds=new Set();
+      if(user?.id){
+        const {data:views}=await supabase.from('notification_popup_views').select('notification_id').eq('user_id',user.id);
+        seenIds=new Set((views||[]).map(v=>v.notification_id));
+      }else{
+        try{seenIds=new Set(JSON.parse(localStorage.getItem('bookshelf_guest_popup_seen_v1')||'[]'));}catch(e){}
+      }
+      for(const n of [...rows].reverse())if(!seenIds.has(n.id))await deliverPopup(n);
+    }
+    if(user?.id)setDismissed((dismissRes.data||[]).map(x=>x.notification_id));
+    else{try{setDismissed(JSON.parse(localStorage.getItem('bookshelf_guest_dismissed_v1')||'[]'));}catch(e){setDismissed([]);}}
+    if(user?.id&&(currentRole==='admin'||currentRole==='super_admin')){
+      const {data:bookRows}=await supabase.from('suggested_books').select('id,title,author,description,cover_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(100);
+      setBooks(bookRows||[]);
+    }else setBooks([]);
   },[user?.id]);
 
   useEffect(()=>{load();},[load]);
   useEffect(()=>{
     if(adminPage!=='admins'||!isSuper||profilesLoaded||!supabase)return;
     let active=true;setProfilesBusy(true);
-    supabase.from('profiles').select('id,email,role').order('created_at',{ascending:false}).limit(300)
+    supabase.from('profiles').select('id,email,role').eq('role','admin').order('created_at',{ascending:false}).limit(300)
       .then(({data,error})=>{if(!active)return;if(!error){setProfiles(data||[]);setProfilesLoaded(true);}setProfilesBusy(false);});
     return()=>{active=false;};
   },[adminPage,isSuper,profilesLoaded]);
@@ -56,18 +88,14 @@ export default function AdminCenter({ user }) {
   },[load]);
 
   useEffect(()=>{
-    if(!supabase||!user?.id)return;
-    const channel=supabase.channel('bookshelf-notification-feed-'+user.id)
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications'},payload=>{
+    if(!supabase)return;
+    const channel=supabase.channel('bookshelf-notification-feed-'+(user?.id||'guest'))
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications'},async payload=>{
         const n=payload.new;
         if(n?.is_published&&n.kind==='announcement'&&(!n.expires_at||new Date(n.expires_at)>new Date())){
-          if(n.image_url){const img=new Image();img.src=n.image_url;}
           setItems(old=>[n,...old.filter(x=>x.id!==n.id)]);
-          sendFrame('BOOKSHELF_NEW_NOTIFICATION',n);
+          await deliverPopup(n);
         }
-      }).on('postgres_changes',{event:'*',schema:'public',table:'suggested_books'},async()=>{
-        const {data}=await supabase.from('suggested_books').select('*').eq('is_published',true).order('created_at',{ascending:false});
-        setBooks(data||[]);
       }).subscribe();
     return ()=>{supabase.removeChannel(channel);};
   },[user?.id]);
@@ -126,8 +154,13 @@ export default function AdminCenter({ user }) {
     setter(data.publicUrl);setNotice('ছবি আপলোড হয়েছে।');setBusy(false);e.target.value='';
   };
   const dismiss=async(id)=>{
-    const {error}=await supabase.from('user_notification_dismissals').upsert({user_id:user.id,notification_id:id},{onConflict:'user_id,notification_id'});
-    if(error){setNotice(error.message);return;}
+    if(user?.id){
+      const {error}=await supabase.from('user_notification_dismissals').upsert({user_id:user.id,notification_id:id},{onConflict:'user_id,notification_id'});
+      if(error){setNotice(error.message);return;}
+    }else{
+      let ids=[];try{ids=JSON.parse(localStorage.getItem('bookshelf_guest_dismissed_v1')||'[]');}catch(e){}
+      if(!ids.includes(id))localStorage.setItem('bookshelf_guest_dismissed_v1',JSON.stringify([...ids,id].slice(-1000)));
+    }
     setDismissed(old=>[...old,id]);setDetail(null);
   };
   const removeBook=async(id)=>{
@@ -139,7 +172,21 @@ export default function AdminCenter({ user }) {
     const {error}=await supabase.rpc('set_admin_role',{target_user_id:person.id,make_admin:makeAdmin});
     if(error){setNotice(error.message);return;}
     setNotice(makeAdmin?'Admin করা হয়েছে।':'Admin ক্ষমতা বাতিল হয়েছে।');
-    const {data}=await supabase.from('profiles').select('id,email,role').order('created_at',{ascending:false}).limit(300);setProfiles(data||[]);setProfilesLoaded(true);await load();
+    if(makeAdmin)setAdminSearchResult(null);
+    setAdminSearch('');setProfilesLoaded(false);
+    const {data}=await supabase.from('profiles').select('id,email,role').eq('role','admin').order('created_at',{ascending:false}).limit(300);
+    setProfiles(data||[]);setProfilesLoaded(true);await load();
+  };
+  const searchAdminUser=async(e)=>{
+    e.preventDefault();
+    const email=adminSearch.trim().toLowerCase();
+    if(!email){setAdminSearchResult(null);return;}
+    setAdminSearchBusy(true);setAdminSearchResult(null);setNotice('');
+    const {data,error}=await supabase.from('profiles').select('id,email,role').eq('email',email).maybeSingle();
+    setAdminSearchBusy(false);
+    if(error){setNotice(error.message);return;}
+    if(!data){setNotice('এই ইমেইলে কোনো নিবন্ধিত ইউজার পাওয়া যায়নি।');return;}
+    setAdminSearchResult(data);
   };
 
   const visibleItems=items.filter(x=>!dismissed.includes(x.id));
@@ -156,7 +203,7 @@ export default function AdminCenter({ user }) {
         {detail.body?.startsWith('BOOKSHELF_BOOK::')?(()=>{let b={};try{b=JSON.parse(detail.body.slice('BOOKSHELF_BOOK::'.length));}catch(e){}return <div style={{display:'flex',gap:12,border:'1px solid #d7d7dc',borderRadius:12,padding:10,background:'transparent',alignItems:'flex-start'}}>{detail.image_url&&<img src={detail.image_url} alt="" style={{width:88,height:124,flex:'0 0 88px',objectFit:'contain'}}/>}<div style={{minWidth:0,flex:1}}><strong>{b.title}</strong>{b.author&&<div style={{fontSize:13,color:'#666',marginTop:3}}>লেখক: {b.author}</div>}<p style={{fontSize:12,color:'#666',whiteSpace:'pre-wrap'}}>{b.description||'বইটির বিস্তারিত দেওয়া হয়নি।'}</p></div></div>})():<>{detail.image_url&&<img src={detail.image_url} alt="" style={{width:'100%',aspectRatio:'16/9',objectFit:'cover',borderRadius:10}}/>}<p style={{fontSize:13,whiteSpace:'pre-wrap'}}>{detail.body}</p></>}
       </div>:visibleItems.map(item=><article key={item.id} style={{border:'1px solid #d7d7dc',borderRadius:12,padding:10,marginBottom:10,cursor:'pointer',background:'transparent'}} onClick={()=>setDetail(item)}>
         <strong style={{display:'block',fontSize:15,marginBottom:8}}>{item.title}</strong>
-        {item.body?.startsWith('BOOKSHELF_BOOK::')?(()=>{let b={};try{b=JSON.parse(item.body.slice('BOOKSHELF_BOOK::'.length));}catch(e){}return <div style={{display:'flex',gap:10,alignItems:'flex-start'}}>{item.image_url&&<img src={item.image_url} alt="" style={{width:70,height:98,flex:'0 0 70px',objectFit:'contain'}}/>}<div style={{minWidth:0,flex:1}}><strong style={{fontSize:14}}>{b.title}</strong>{b.author&&<div style={{fontSize:12,color:'#666'}}>লেখক: {b.author}</div>}<p style={{fontSize:12,color:'#666',margin:'5px 0 0'}}>{b.description||'বইয়ের সাজেশন'}</p></div></div>})():<p style={{fontSize:12,color:'#666',margin:'3px 0',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{item.body||'বিস্তারিত দেখতে খুলুন'}</p>}
+        {item.body?.startsWith('BOOKSHELF_BOOK::')?(()=>{let b={};try{b=JSON.parse(item.body.slice('BOOKSHELF_BOOK::'.length));}catch(e){}return <div style={{display:'flex',gap:10,alignItems:'flex-start'}}>{item.image_url&&<img src={item.image_url} alt="" style={{width:70,height:98,flex:'0 0 70px',objectFit:'contain'}}/>}<div style={{minWidth:0,flex:1}}><strong style={{fontSize:14}}>{b.title}</strong>{b.author&&<div style={{fontSize:12,color:'#666'}}>লেখক: {b.author}</div>}<p style={{fontSize:12,color:'#666',margin:'5px 0 0',display:'-webkit-box',WebkitBoxOrient:'vertical',WebkitLineClamp:2,overflow:'hidden'}}>{b.description||'বিস্তারিত দেখতে খুলুন'}</p></div></div>})():<p style={{fontSize:12,color:'#666',margin:'3px 0',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{item.body||'বিস্তারিত দেখতে খুলুন'}</p>}
         <div style={{display:'flex',justifyContent:'flex-end',marginTop:7}}><span style={muted}>{new Date(item.created_at).toLocaleDateString('bn-BD')}</span></div>
       </article>)}
       {visibleItems.length===0&&!detail&&<p style={muted}>এখন কোনো নোটিফিকেশন নেই।</p>}
@@ -201,11 +248,18 @@ export default function AdminCenter({ user }) {
       </div>}
       {adminPage==='admins'&&isSuper&&<div style={{marginTop:18}}>
         <strong>নিয়োগকৃত Admin</strong>{profilesBusy&&<p style={muted}>তালিকা লোড হচ্ছে…</p>}
-        {!profilesBusy&&profiles.filter(p=>p.role==='admin').length===0&&<p style={muted}>এখনো কোনো Admin নিয়োগ করা হয়নি।</p>}
-        {profiles.filter(p=>p.role==='admin').map(person=><div key={person.id} style={{...card,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,border:'1px solid #e2a4a4'}}><div style={{minWidth:0,overflowWrap:'anywhere',fontSize:13}}>{person.email||'ইমেইল নেই'}<div style={muted}>বর্তমান Admin</div></div><button style={{...action,background:'#b42332'}} onClick={()=>changeAdmin(person,false)}>Admin বাতিল</button></div>)}
+        {!profilesBusy&&profiles.length===0&&<p style={muted}>এখনো কোনো Admin নিয়োগ করা হয়নি।</p>}
+        {profiles.map(person=><div key={person.id} style={{...card,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,border:'1px solid #e2a4a4'}}><div style={{minWidth:0,overflowWrap:'anywhere',fontSize:13}}>{person.email||'ইমেইল নেই'}<div style={muted}>বর্তমান Admin</div></div><button style={{...action,background:'#b42332'}} onClick={()=>changeAdmin(person,false)}>Admin বাতিল</button></div>)}
         <div style={{height:1,background:'#ddd',margin:'18px 0'}}/>
-        <strong>নতুন Admin নিয়োগ</strong><p style={muted}>নিচের তালিকা থেকে যাকে Admin করতে চাও নির্বাচন করো।</p>
-        {profiles.filter(p=>p.id!==user.id&&p.role==='user').map(person=><div key={person.id} style={{...card,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><div style={{minWidth:0,overflowWrap:'anywhere',fontSize:13}}>{person.email||'ইমেইল নেই'}<div style={muted}>সাধারণ ব্যবহারকারী</div></div><button style={{...action,background:'#276b45'}} onClick={()=>changeAdmin(person,true)}>Admin করুন</button></div>)}
+        <strong>নতুন Admin নিয়োগ</strong>
+        <form onSubmit={searchAdminUser} style={{marginTop:8}}>
+          <input type="email" style={{...field,borderRadius:12,marginTop:0}} value={adminSearch} onChange={e=>setAdminSearch(e.target.value)} placeholder="ইউজারের ইমেইল লিখে সার্চ করুন" required/>
+          <button disabled={adminSearchBusy} style={{...action,marginTop:8,background:'#333'}}>{adminSearchBusy?'খোঁজা হচ্ছে…':'ইমেইল সার্চ করুন'}</button>
+        </form>
+        {adminSearchResult&&<div style={{...card,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>
+          <div style={{minWidth:0,overflowWrap:'anywhere',fontSize:13}}>{adminSearchResult.email}<div style={muted}>{adminSearchResult.role==='admin'?'ইতোমধ্যেই Admin':adminSearchResult.role==='super_admin'?'Super Admin':'সাধারণ ব্যবহারকারী'}</div></div>
+          {adminSearchResult.role==='user'&&adminSearchResult.id!==user?.id&&<button style={{...action,background:'#276b45'}} onClick={()=>changeAdmin(adminSearchResult,true)}>Admin করুন</button>}
+        </div>}
       </div>}
     </section>}
   </>;
