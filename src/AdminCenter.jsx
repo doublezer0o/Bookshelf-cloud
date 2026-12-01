@@ -15,6 +15,8 @@ export default function AdminCenter({ user }) {
   const [bookTitle,setBookTitle]=useState(''), [author,setAuthor]=useState(''), [description,setDescription]=useState(''), [coverUrl,setCoverUrl]=useState(''), [bookHeadline,setBookHeadline]=useState('');
   const [coverResults,setCoverResults]=useState([]), [coverStatus,setCoverStatus]=useState(''), [coverSearching,setCoverSearching]=useState(false), [profilesBusy,setProfilesBusy]=useState(false), [profilesLoaded,setProfilesLoaded]=useState(false), [adminSearch,setAdminSearch]=useState(''), [adminSearchResult,setAdminSearchResult]=useState(null), [adminSearchBusy,setAdminSearchBusy]=useState(false);
   const popupInFlight=useRef(new Set());
+  const adminNavRef=useRef({mode:'',adminPage:'menu',detailId:null});
+  const skipAdminNavRef=useRef(false);
   const frameReady=useRef(false);
   const [busy,setBusy]=useState(false), [notice,setNotice]=useState('');
   const isAdmin=role==='admin'||role==='super_admin', isSuper=role==='super_admin';
@@ -87,6 +89,33 @@ export default function AdminCenter({ user }) {
     window.addEventListener('message',onMessage);
     return ()=>window.removeEventListener('message',onMessage);
   },[load]);
+
+  useEffect(()=>{
+    const snapshot={mode,adminPage,detailId:detail?.id||null};
+    const previous=adminNavRef.current;
+    if(skipAdminNavRef.current){skipAdminNavRef.current=false;adminNavRef.current=snapshot;return;}
+    if(previous.mode!==snapshot.mode||previous.adminPage!==snapshot.adminPage||previous.detailId!==snapshot.detailId){
+      try{window.history.pushState({...window.history.state,bookshelfAdmin:snapshot},'');}catch(e){}
+      adminNavRef.current=snapshot;
+    }
+  },[mode,adminPage,detail?.id]);
+
+  useEffect(()=>{
+    const onAdminPopState=(event)=>{
+      skipAdminNavRef.current=true;
+      const target=event.state?.bookshelfAdmin;
+      if(target){
+        setMode(target.mode||'');setAdminPage(target.adminPage||'menu');
+        setDetail(target.detailId?items.find(item=>item.id===target.detailId)||null:null);
+        adminNavRef.current=target;
+      }else{
+        setMode('');setAdminPage('menu');setDetail(null);
+        adminNavRef.current={mode:'',adminPage:'menu',detailId:null};
+      }
+    };
+    window.addEventListener('popstate',onAdminPopState);
+    return()=>window.removeEventListener('popstate',onAdminPopState);
+  },[items]);
 
   useEffect(()=>{
     if(!supabase)return;
@@ -194,11 +223,10 @@ export default function AdminCenter({ user }) {
   const close=()=>{setMode('');setDetail(null);setAdminPage('menu');};
   return <>
     {mode==='notifications'&&<section style={panel}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><strong style={{fontSize:19}}>নোটিফিকেশন</strong>{detail?<button style={{...action,padding:'8px 14px',borderRadius:999,background:'#b42332'}} onClick={()=>dismiss(detail.id)} aria-label="নোটিফিকেশন মুছুন">🗑 মুছুন</button>:<button style={{...action,padding:'8px 13px',borderRadius:999}} onClick={close} aria-label="নোটিফিকেশন বন্ধ" title="নোটিফিকেশন বন্ধ">🔔</button>}</div>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><strong style={{fontSize:19}}>নোটিফিকেশন</strong>{detail&&<button style={{...action,padding:'8px 14px',borderRadius:999,background:'#b42332'}} onClick={()=>dismiss(detail.id)} aria-label="নোটিফিকেশন মুছুন">🗑 মুছুন</button>}</div>
       {notice&&<p style={{fontSize:13,color:'#236b3a'}}>{notice}</p>}
       {detail?<div style={{marginTop:12}}>
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
-          <button style={{...action,background:'#666'}} onClick={()=>setDetail(null)}>← ফিরে যান</button>
         </div>
         <h3 style={{fontSize:18,margin:'14px 0 12px'}}>{detail.title}</h3>
         {detail.body?.startsWith('BOOKSHELF_BOOK::')?(()=>{let b={};try{b=JSON.parse(detail.body.slice('BOOKSHELF_BOOK::'.length));}catch(e){}return <div style={{display:'flex',gap:12,border:'1px solid #d7d7dc',borderRadius:12,padding:10,background:'transparent',alignItems:'flex-start'}}>{detail.image_url&&<img src={detail.image_url} alt="" style={{width:88,height:124,flex:'0 0 88px',objectFit:'contain'}}/>}<div style={{minWidth:0,flex:1}}><strong>{b.title}</strong>{b.author&&<div style={{fontSize:13,color:'#666',marginTop:3}}>লেখক: {b.author}</div>}<p style={{fontSize:12,color:'#666',whiteSpace:'pre-wrap'}}>{b.description||'বইটির বিস্তারিত দেওয়া হয়নি।'}</p></div></div>})():<>{detail.image_url&&<img src={detail.image_url} alt="" style={{width:'100%',aspectRatio:'16/9',objectFit:'cover',borderRadius:10}}/>}<p style={{fontSize:13,whiteSpace:'pre-wrap'}}>{detail.body}</p></>}
@@ -210,8 +238,7 @@ export default function AdminCenter({ user }) {
       {visibleItems.length===0&&!detail&&<p style={muted}>এখন কোনো নোটিফিকেশন নেই।</p>}
     </section>}
     {mode==='admin'&&isAdmin&&<section style={panel}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><strong style={{fontSize:19}}>{isSuper?'Super Admin':'Admin Panel'}</strong><button style={{...action,padding:'8px 13px'}} onClick={close}>✕</button></div>
-      {adminPage!=='menu'&&<button style={{...action,background:'#666',marginTop:14}} onClick={()=>{setAdminPage('menu');setNotice('');}}>← Admin মেনুতে ফিরে যান</button>}
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><strong style={{fontSize:19}}>{isSuper?'Super Admin':'Admin Panel'}</strong></div>
       {notice&&<p style={{fontSize:13,color:'#236b3a'}}>{notice}</p>}
       {adminPage==='menu'&&<div style={{display:'grid',gap:10,marginTop:18}}>
         <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:12}}>
