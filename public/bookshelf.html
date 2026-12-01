@@ -629,7 +629,7 @@ function bookDetail(b){
   if(NT){
     const notes=b.notes||[], lines=notes.filter(n=>n.text&&!n.img), photos=notes.filter(n=>n.img);
     h+=`<div style="margin-top:16px">
-      <section style="margin-bottom:18px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><div class="a" style="font-weight:650">★ গুরুত্বপূর্ণ লাইন</div><div class="row" style="gap:6px"><button class="b g" data-act="openlinegallery" aria-label="সব লাইন একসাথে দেখুন" title="সব লাইন" style="display:flex;align-items:center;gap:5px;padding:5px 9px">${ICO('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}<span style="font-size:.78rem">সব লাইন</span></button>${cur?'':`<button class="b g add-note-toggle" data-act="togglelineadd" data-id="${i}" aria-label="নতুন লাইন যোগ করুন" title="নতুন লাইন যোগ করুন">${LINEADD?'−':'＋'}</button>`}</div></div>
+      <section style="margin-bottom:18px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><div class="a" style="font-weight:650">★ গুরুত্বপূর্ণ লাইন</div><div class="row" style="gap:6px"><button class="b g" data-act="openlinegallery" aria-label="সব লাইন একসাথে দেখুন" title="সব লাইন" style="display:flex;align-items:center;gap:5px;padding:5px 9px">${ICO('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}<span style="font-size:.78rem">সব লাইন</span></button><button class="b g add-note-toggle" data-act="togglelineadd" data-id="${i}" aria-label="নতুন লাইন যোগ করুন" title="নতুন লাইন যোগ করুন">${LINEADD?'−':'＋'}</button></div></div>
       ${lines.length?`<div class="line-strip" aria-label="সংরক্ষিত গুরুত্বপূর্ণ লাইন">${lines.map(n=>`<div class="nt" data-full-text="${esc(n.text)}"><div class="line-preview">${rawText(n.text).replace(/\n/g,' ')}</div>${n.page?`<div class="a" style="font-size:.76rem;margin-top:5px">পৃষ্ঠা: ${esc(n.page)}</div>`:''}</div>`).join('')}</div>`:`<div class="a" style="font-size:.84rem;margin:4px 0 9px">এখনও কোনো গুরুত্বপূর্ণ লাইন সেভ করা হয়নি</div>`}
       ${LINEADD?`<div class="card note-add-form" style="padding:10px;margin-top:9px"><textarea id="n-note" rows="2" placeholder="নতুন গুরুত্বপূর্ণ লাইন লিখুন"></textarea><div class="row" style="margin-top:8px"><label class="fld">পৃষ্ঠা নম্বর<input type="text" id="n-page" placeholder="যেমন: ২৫"></label><button class="b" data-act="addnote" data-id="${i}">লাইন সেভ</button></div></div>`:''}</section>
       <section><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><div class="a" style="font-weight:650">▧ গুরুত্বপূর্ণ ছবি</div><div class="row" style="gap:6px"><button class="b g" data-act="openphotogallery" aria-label="সব ছবি একসাথে দেখুন" title="সব ছবি" style="display:flex;align-items:center;gap:5px;padding:5px 9px">${ICO('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')}<span style="font-size:.78rem">সব ছবি</span></button><button class="b g add-note-toggle" data-act="togglephotoadd" data-id="${i}" aria-label="নতুন ছবি যোগ করুন" title="নতুন ছবি যোগ করুন">${IMGADD?'−':'＋'}</button></div></div>
@@ -659,7 +659,7 @@ function restoreRouteState(st){
   render();window.scrollTo(0,st.scroll||0);
 }
 try{history.scrollRestoration='manual';history.replaceState({bookshelf:true,route:routeSnapshot(),scroll:window.scrollY},'');}catch(e){}
-window.addEventListener('popstate',e=>{if(e.state&&e.state.bookshelf)restoreRouteState(e.state);if(!NOTICE_DETAIL&&NOTICE_QUEUE.length){const next=NOTICE_QUEUE.shift();setTimeout(()=>showNoticeToast(next),180);}});
+window.addEventListener('popstate',e=>{if(!e.state?.bookshelf){const dashboard=tab==='home'&&!BID&&!wid&&!NGALLERY&&!ACCTOPEN&&!NOTICE_DETAIL&&!AM&&!WAM;if(dashboard){if(!confirm(APP_LANG==='en'?'Do you want to exit Bookshelf?':'আপনি কি Bookshelf থেকে বের হতে চান?')){history.pushState({bookshelf:true,route:routeSnapshot(),scroll:window.scrollY},'');}return;}tab='home';wid=null;BID=null;NGALLERY=null;ACCTOPEN=false;NOTICE_DETAIL=null;EB=false;PE=false;NT=false;LB=false;AM=false;WAM=false;LF=false;render();history.pushState({bookshelf:true,route:routeSnapshot(),scroll:0},'');return;}restoreRouteState(e.state);if(!NOTICE_DETAIL&&NOTICE_QUEUE.length){const next=NOTICE_QUEUE.shift();setTimeout(()=>showNoticeToast(next),180);}});
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function reshuffle(){const own=S.books.filter(b=>b.owned),un=own.filter(b=>!done(b));SUG=shuffle((un.length?un:own).map(b=>b.id)).slice(0,8)}
 function readImg(file,max,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.75))};im.src=r.result};r.readAsDataURL(file)}
@@ -680,7 +680,7 @@ function noticeDetailMarkup(){
   const content=book
     ? '<div style="display:flex;gap:12px;border:1px solid var(--bd);border-radius:12px;padding:10px;background:transparent;align-items:flex-start">'+(n.image_url?'<img src="'+esc(n.image_url)+'" alt="" style="width:92px;height:132px;flex:0 0 92px;object-fit:contain">':'')+'<div style="min-width:0;flex:1"><strong>'+esc(book.title||'')+'</strong>'+(book.author?'<div style="font-size:.85rem;color:var(--mu);margin-top:4px">লেখক: '+esc(book.author)+'</div>':'')+'<div style="font-size:.82rem;color:var(--mu);white-space:pre-wrap;margin-top:10px">'+esc(book.description||'বইটির বিস্তারিত দেওয়া হয়নি।')+'</div></div></div>'
     : (n.image_url?'<img src="'+esc(n.image_url)+'" alt="" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px">':'')+'<div style="font-size:.82rem;color:var(--mu);white-space:pre-wrap;margin-top:12px">'+esc(n.body||'')+'</div>';
-  return '<div style="position:fixed;inset:0;z-index:9000;background:var(--bg);overflow-y:auto;padding:20px 16px"><div style="max-width:640px;margin:auto"><div class="row" style="justify-content:space-between"><button class="b g" data-act="noticeback">← ফিরে যান</button><button class="b d" data-act="noticedelete" style="border-radius:999px">🗑 মুছুন</button></div><h2 style="font-size:1.2rem;font-weight:800;margin:20px 0 12px">'+esc(n.title||'')+'</h2>'+content+'</div></div>';
+  return '<div style="position:fixed;inset:0;z-index:9000;background:var(--bg);overflow-y:auto;padding:20px 16px"><div style="max-width:640px;margin:auto"><div class="row" style="justify-content:flex-end"><button class="b d" data-act="noticedelete" style="border-radius:999px">🗑 মুছুন</button></div><h2 style="font-size:1.2rem;font-weight:800;margin:20px 0 12px">'+esc(n.title||'')+'</h2>'+content+'</div></div>';
 }
 function sugSection(){
   if(!SUG.length)reshuffle();
@@ -938,7 +938,7 @@ function profileEditPage(){
 function settingsPage(){
   return `<div class="card sp"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px"><div><div class="a" style="font-weight:600">Language / ভাষা</div><div class="a">ভাষা পরিবর্তন</div></div><label class="lang-switch"><span>বাংলা</span><input type="checkbox" id="lang-toggle" data-act="langtoggle" ${APP_LANG==='en'?'checked':''}><span class="lang-track"></span><span>English</span></label></div></div>
   ${(USER_ROLE==='super_admin'||USER_ROLE==='admin')?`<section class="card" style="margin-top:12px"><div class="pt">${USER_ROLE==='super_admin'?'Super Admin':'Admin Panel'}</div><div class="a">ব্যবহারকারী, নোটিশ ও বইয়ের সাজেশন পরিচালনা</div><button class="b" data-act="openadmin" style="margin-top:10px;width:100%">${USER_ROLE==='super_admin'?'Super Admin Panel':'Admin Panel'}</button></section>`:''}
-  <section style="margin-top:12px"><div class="pt">খরচ</div>${monthlyExpenseSummary()}</section>${ACCTOPEN?`<div class="ov expense-overlay" data-act="closeacct"><div class="sh expense-sheet"><div class="row" style="justify-content:space-between;align-items:center"><div class="pt" style="margin:0">খরচের বিস্তারিত</div><button class="b g" data-act="closeacct">✕</button></div>${acctPage()}</div></div>`:'' }
+  <section style="margin-top:12px"><div class="pt">খরচ</div>${monthlyExpenseSummary()}</section>${ACCTOPEN?`<div class="ov expense-overlay" data-act="closeacct"><div class="sh expense-sheet"><div class="row" style="justify-content:space-between;align-items:center"><div class="pt" style="margin:0">খরচের বিস্তারিত</div></div>${acctPage()}</div></div>`:'' }
   <section class="about-app" aria-label="ডেভেলপার ও কপিরাইট তথ্য">
     <div class="about-head"><span class="about-icon">✦</span><div><div class="about-title">About Bookshelf</div><div class="a">অ্যাপ সম্পর্কিত তথ্য</div></div></div>
     <div class="about-row"><span class="about-label">ডেভেলপার</span><strong>Saiful Islam</strong></div>
@@ -1227,10 +1227,10 @@ document.addEventListener('click',e=>{
   if(a==='addpkgbook'){const box=document.getElementById('pkg-books');const n=box.querySelectorAll('.pkg-row').length+1;box.insertAdjacentHTML('beforeend',APP_LANG==='en'?tr(packageBookRow(n)):packageBookRow(n));document.getElementById('pkg-count').textContent=packageCount(n);return}
   if(a==='removepkgbook'){const row=el.closest('.pkg-row');if(row)row.remove();document.querySelectorAll('#pkg-books .pkg-row').forEach((r,k)=>{r.querySelector('strong').textContent=APP_LANG==='en'?'Book '+(k+1):'বই '+bn(k+1);const rm=r.querySelector('[data-act="removepkgbook"]');if(rm)rm.style.display=k===0?'none':''});const n=document.querySelectorAll('#pkg-books .pkg-row').length;document.getElementById('pkg-count').textContent=packageCount(n);return}
   if(a==='addpackage'){const rows=[...document.querySelectorAll('#pkg-books .pkg-row')],books=rows.map(r=>({title:r.querySelector('.pkg-title').value.trim(),author:r.querySelector('.pkg-author').value.trim(),publisher:r.querySelector('.pkg-pub').value.trim(),total:parseInt(r.querySelector('.pkg-total').value)||0,read:parseInt(r.querySelector('.pkg-read').value)||0,cover:r.dataset.cover||undefined}));if(!books.length||books.some(b=>!b.title)){alert('প্রতিটি বইয়ের নাম লিখুন।');return}const pname=v('pkg-name').trim()||'বইয়ের প্যাকেজ',priceRaw=v('pkg-price').trim(),price=priceRaw===''?undefined:parseFloat(priceRaw),date=v('pkg-date')||today(),pid=id();if(priceRaw!==''&&(Number.isNaN(price)||price<0)){alert('প্যাকেজের মোট দাম সঠিকভাবে লিখুন।');return}const packageFinished=confirm('প্যাকেজের সব বই কি পড়া শেষ?');S.packages.push({id:pid,name:pname,price,boughtAt:date,bookIds:[]});books.forEach(b=>{const bid=id(),total=b.total,read=packageFinished?total:Math.min(total,b.read);S.books.push({id:bid,title:b.title,author:b.author,publisher:b.publisher,total,read,fin:packageFinished||undefined,owned:true,packageId:pid,packageName:pname,cover:b.cover});S.packages[S.packages.length-1].bookIds.push(bid)});AM=false;toast(APP_LANG==='en'?`${books.length} ${books.length===1?'book':'books'} added to your shelf as a package`:bn(books.length)+'টি বই প্যাকেজ হিসেবে শেলফে যোগ হয়েছে')}
-  if(a==='upd'&&bk&&!lentOut(bk)){PE=false;bk.read=Math.max(0,Math.min(bk.total,parseInt(v('pg-'+i))||0))}
-  if(a==='again'&&bk&&!lentOut(bk)){bk.read=0;delete bk.fin}
-  if(a==='settotal'&&bk&&!lentOut(bk)){const t=parseInt(v('tp-'+i));if(!(t>0))return;bk.total=t;bk.read=Math.min(bk.read,t)}
-  if(a==='finish'&&bk&&!lentOut(bk)){PE=false;bk.fin=true;bk.read=bk.total}
+  if(a==='upd'&&bk){PE=false;bk.read=Math.max(0,Math.min(bk.total,parseInt(v('pg-'+i))||0))}
+  if(a==='again'&&bk){bk.read=0;delete bk.fin}
+  if(a==='settotal'&&bk){const t=parseInt(v('tp-'+i));if(!(t>0))return;bk.total=t;bk.read=Math.min(bk.read,t)}
+  if(a==='finish'&&bk){PE=false;bk.fin=true;bk.read=bk.total}
   if(a==='own'&&bk){bk.owned=!bk.owned}
   if(a==='togglepv'&&bk){PV[i]=!PV[i]}
   if(a==='saveprice'&&bk){const p=parseFloat(v('bp-'+i));if(isNaN(p)){delete bk.price;delete bk.boughtAt}else{bk.price=p;bk.boughtAt=v('bd-'+i)||bk.boughtAt||today()}}
@@ -1254,10 +1254,10 @@ document.addEventListener('click',e=>{
   if(a==='openlinegallery'){NGALLERY='lines'}
   if(a==='openphotogallery'){NGALLERY='photos'}
   if(a==='backgallery'){NGALLERY=null}
-  if(a==='editb'&&bk&&!lentOut(bk)){EB=true;ECOVER=''}
+  if(a==='editb'&&bk){EB=true;ECOVER=''}
   if(a==='cancelb'){EB=false}
-  if(a==='editprog'&&bk&&!lentOut(bk)){PE=!PE}
-  if(a==='saveb'&&bk&&!lentOut(bk)){const t=v('e-t').trim();if(!t){alert('বইয়ের নাম দিন');return}
+  if(a==='editprog'&&bk){PE=!PE}
+  if(a==='saveb'&&bk){const t=v('e-t').trim();if(!t){alert('বইয়ের নাম দিন');return}
     bk.title=t;bk.author=v('e-a').trim();bk.publisher=v('e-pub').trim();bk.total=parseInt(v('e-p'))||0;
     const rd=Math.max(0,parseInt(v('e-r'))||0);bk.read=bk.total?Math.min(bk.total,rd):rd;if(bk.total>0)delete bk.fin;
     const pr=parseFloat(v('e-price'));if(isNaN(pr)){delete bk.price;delete bk.boughtAt}else{bk.price=pr;bk.boughtAt=v('e-d')||bk.boughtAt||today()}
@@ -1267,11 +1267,11 @@ document.addEventListener('click',e=>{
   if(a==='togglenote'){NT=!NT;NIMG='';LINEADD=false;IMGADD=false;const current=S.books.find(x=>x.id===BID);if(current){const main=document.getElementById('main');const detail=bookDetail(current);main.innerHTML=APP_LANG==='en'?tr(detail):detail;return}}
   if(a==='togglelineadd'&&bk&&!lentOut(bk)){LINEADD=!LINEADD}
   if(a==='togglephotoadd'&&bk&&!lentOut(bk)){IMGADD=!IMGADD;NIMG=''}
-  if(a==='addnote'&&bk&&!lentOut(bk)){const tx=v('n-note').trim(),page=v('n-page').trim();if(!tx)return;(bk.notes=bk.notes||[]).push({id:id(),text:tx,page:page||undefined});LINEADD=false;}
-  if(a==='editnote'&&bk&&!lentOut(bk)){const note=(bk.notes||[]).find(n=>n.id===el.dataset.n);if(note&&note.text){dlg('লাইন এডিট করুন',[{t:'text',p:'লাইন',v:note.text},{t:'text',p:'পৃষ্ঠা নম্বর',v:note.page||''}],vs=>{const tx=vs[0].trim();if(!tx)return;note.text=tx;note.page=vs[1].trim()||undefined;save();render()});return}}
-  if(a==='editphoto'&&bk&&!lentOut(bk)){const note=(bk.notes||[]).find(n=>n.id===el.dataset.n);if(note&&note.img){dlg('ছবির তথ্য এডিট করুন',[{t:'text',p:'ছবির নাম',v:note.imageName||''},{t:'text',p:'পৃষ্ঠা নম্বর',v:note.page||''},{t:'text',p:'ছবির শর্ট নোট',v:note.text||''}],vs=>{note.imageName=vs[0].trim()||undefined;note.page=vs[1].trim()||undefined;note.text=vs[2].trim()||undefined;save();render()});return}}
-  if(a==='addphoto'&&bk&&!lentOut(bk)){if(!NIMG){alert('আগে একটি ছবি নির্বাচন করুন');return}const page=v('n-ph-page').trim(),imageName=v('n-imgname').trim(),note=v('n-ph-note').trim();(bk.notes=bk.notes||[]).push({id:id(),img:NIMG,page:page||undefined,imageName:imageName||undefined,text:note||undefined});NIMG='';IMGADD=false}
-  if(a==='delnote'&&bk&&!lentOut(bk)){bk.notes=(bk.notes||[]).filter(n=>n.id!==el.dataset.n)}
+  if(a==='addnote'&&bk){const tx=v('n-note').trim(),page=v('n-page').trim();if(!tx)return;(bk.notes=bk.notes||[]).push({id:id(),text:tx,page:page||undefined});LINEADD=false;}
+  if(a==='editnote'&&bk){const note=(bk.notes||[]).find(n=>n.id===el.dataset.n);if(note&&note.text){dlg('লাইন এডিট করুন',[{t:'text',p:'লাইন',v:note.text},{t:'text',p:'পৃষ্ঠা নম্বর',v:note.page||''}],vs=>{const tx=vs[0].trim();if(!tx)return;note.text=tx;note.page=vs[1].trim()||undefined;save();render()});return}}
+  if(a==='editphoto'&&bk){const note=(bk.notes||[]).find(n=>n.id===el.dataset.n);if(note&&note.img){dlg('ছবির তথ্য এডিট করুন',[{t:'text',p:'ছবির নাম',v:note.imageName||''},{t:'text',p:'পৃষ্ঠা নম্বর',v:note.page||''},{t:'text',p:'ছবির শর্ট নোট',v:note.text||''}],vs=>{note.imageName=vs[0].trim()||undefined;note.page=vs[1].trim()||undefined;note.text=vs[2].trim()||undefined;save();render()});return}}
+  if(a==='addphoto'&&bk){if(!NIMG){alert('আগে একটি ছবি নির্বাচন করুন');return}const page=v('n-ph-page').trim(),imageName=v('n-imgname').trim(),note=v('n-ph-note').trim();(bk.notes=bk.notes||[]).push({id:id(),img:NIMG,page:page||undefined,imageName:imageName||undefined,text:note||undefined});NIMG='';IMGADD=false}
+  if(a==='delnote'&&bk){bk.notes=(bk.notes||[]).filter(n=>n.id!==el.dataset.n)}
   if(a==='ret'){S.loans=S.loans.filter(x=>x.id!==i)}
   if(a==='togglelend'){LF=!LF;LSEL=[]}
   if(a==='togglelb'){LB=!LB}
