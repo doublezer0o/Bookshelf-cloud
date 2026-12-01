@@ -15,7 +15,7 @@ on:
       - ".github/workflows/android-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -54,9 +54,22 @@ jobs:
           cat > android/app/src/main/java/com/boighor/bookshelf/MainActivity.java <<'JAVA'
           package com.boighor.bookshelf;
 
+          import android.app.AlertDialog;
+          import android.app.DownloadManager;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageInfo;
+          import android.database.Cursor;
           import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.os.Environment;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.Settings;
           import android.view.View;
+          import android.widget.Toast;
 
           import androidx.core.graphics.Insets;
           import androidx.core.view.ViewCompat;
@@ -66,7 +79,28 @@ jobs:
 
           import com.getcapacitor.BridgeActivity;
 
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          import java.io.BufferedReader;
+          import java.io.InputStream;
+          import java.io.InputStreamReader;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.nio.charset.StandardCharsets;
+          import java.util.concurrent.ExecutorService;
+          import java.util.concurrent.Executors;
+
           public class MainActivity extends BridgeActivity {
+              private static final String RELEASE_API =
+                  "https://api.github.com/repos/doublezer0o/Bookshelf-cloud/releases/latest";
+              private static final String PREFS = "bookshelf_update";
+              private static final String DOWNLOAD_KEY = "download_id";
+              private final ExecutorService updateExecutor = Executors.newSingleThreadExecutor();
+              private final Handler mainHandler = new Handler(Looper.getMainLooper());
+              private boolean updateDialogShowing = false;
+              private boolean permissionDialogShowing = false;
+
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
@@ -80,21 +114,198 @@ jobs:
                   View content = findViewById(android.R.id.content);
                   content.setBackgroundColor(Color.rgb(233, 21, 50));
                   ViewCompat.setOnApplyWindowInsetsListener(content, (view, windowInsets) -> {
-                      Insets statusBars = windowInsets.getInsets(
-                          WindowInsetsCompat.Type.statusBars()
-                      );
-                      view.setPadding(
-                          view.getPaddingLeft(),
-                          statusBars.top,
-                          view.getPaddingRight(),
-                          view.getPaddingBottom()
-                      );
+                      Insets statusBars = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars());
+                      view.setPadding(view.getPaddingLeft(), statusBars.top,
+                          view.getPaddingRight(), view.getPaddingBottom());
                       return windowInsets;
                   });
                   ViewCompat.requestApplyInsets(content);
+
+                  // This code runs only inside the Android APK, never on the website.
+                  checkForUpdate();
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  mainHandler.postDelayed(this::checkCompletedDownload, 500);
+              }
+
+              private int installedVersionCode() {
+                  try {
+                      PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+                      if (Build.VERSION.SDK_INT >= 28) return (int) info.getLongVersionCode();
+                      return info.versionCode;
+                  } catch (Exception ignored) {
+                      return 0;
+                  }
+              }
+
+              private void checkForUpdate() {
+                  updateExecutor.execute(() -> {
+                      HttpURLConnection connection = null;
+                      try {
+                          connection = (HttpURLConnection) new URL(RELEASE_API).openConnection();
+                          connection.setRequestMethod("GET");
+                          connection.setConnectTimeout(9000);
+                          connection.setReadTimeout(9000);
+                          connection.setRequestProperty("Accept", "application/vnd.github+json");
+                          connection.setRequestProperty("User-Agent", "Bookshelf-Android-App");
+                          if (connection.getResponseCode() != 200) return;
+
+                          StringBuilder response = new StringBuilder();
+                          try (InputStream input = connection.getInputStream();
+                               BufferedReader reader = new BufferedReader(
+                                   new InputStreamReader(input, StandardCharsets.UTF_8))) {
+                              String line;
+                              while ((line = reader.readLine()) != null) response.append(line);
+                          }
+
+                          JSONObject release = new JSONObject(response.toString());
+                          JSONObject metadata = new JSONObject(release.optString("body", "{}"));
+                          int latestCode = metadata.optInt("versionCode", 0);
+                          String latestName = metadata.optString("versionName", "নতুন সংস্করণ");
+                          String message = metadata.optString("messageBn",
+                              "Bookshelf-এর নতুন সংস্করণ পাওয়া গেছে। নতুন সুবিধা পেতে আপডেট করুন।");
+                          JSONArray assets = release.optJSONArray("assets");
+                          String apkUrl = null;
+                          if (assets != null) {
+                              for (int i = 0; i < assets.length(); i++) {
+                                  JSONObject asset = assets.optJSONObject(i);
+                                  if (asset != null && "Bookshelf.apk".equals(asset.optString("name"))) {
+                                      apkUrl = asset.optString("browser_download_url", null);
+                                      break;
+                                  }
+                              }
+                          }
+
+                          if (latestCode > installedVersionCode() && apkUrl != null
+                              && apkUrl.startsWith("https://")) {
+                              final String finalUrl = apkUrl;
+                              final String finalName = latestName;
+                              final String finalMessage = message;
+                              mainHandler.post(() -> showUpdateDialog(finalName, finalMessage, finalUrl));
+                          }
+                      } catch (Exception ignored) {
+                          // No internet or no published release: continue opening the app normally.
+                      } finally {
+                          if (connection != null) connection.disconnect();
+                      }
+                  });
+              }
+
+              private void showUpdateDialog(String versionName, String message, String apkUrl) {
+                  if (isFinishing() || updateDialogShowing) return;
+                  updateDialogShowing = true;
+                  new AlertDialog.Builder(this)
+                      .setTitle("নতুন আপডেট পাওয়া গেছে")
+                      .setMessage(message + "\n\nসংস্করণ: " + versionName)
+                      .setCancelable(true)
+                      .setPositiveButton("এখনই আপডেট করুন", (dialog, which) -> startApkDownload(apkUrl))
+                      .setNegativeButton("পরে করব", (dialog, which) -> dialog.dismiss())
+                      .setOnDismissListener(dialog -> updateDialogShowing = false)
+                      .show();
+              }
+
+              private void startApkDownload(String apkUrl) {
+                  try {
+                      DownloadManager manager =
+                          (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                      DownloadManager.Request request = new DownloadManager.Request(Uri.parse(apkUrl));
+                      request.setTitle("Bookshelf আপডেট");
+                      request.setDescription("নতুন সংস্করণ ডাউনলোড হচ্ছে...");
+                      request.setMimeType("application/vnd.android.package-archive");
+                      request.setNotificationVisibility(
+                          DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                      request.setDestinationInExternalFilesDir(
+                          this, Environment.DIRECTORY_DOWNLOADS, "Bookshelf-update.apk");
+                      long id = manager.enqueue(request);
+                      getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                          .putLong(DOWNLOAD_KEY, id).apply();
+                      Toast.makeText(this, "আপডেট ডাউনলোড শুরু হয়েছে।", Toast.LENGTH_LONG).show();
+                      mainHandler.postDelayed(this::checkCompletedDownload, 1500);
+                  } catch (Exception error) {
+                      Toast.makeText(this, "আপডেট ডাউনলোড শুরু করা যায়নি।", Toast.LENGTH_LONG).show();
+                  }
+              }
+
+              private void checkCompletedDownload() {
+                  long id = getSharedPreferences(PREFS, MODE_PRIVATE).getLong(DOWNLOAD_KEY, -1);
+                  if (id == -1) return;
+                  DownloadManager manager =
+                      (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                  DownloadManager.Query query = new DownloadManager.Query().setFilterById(id);
+                  try (Cursor cursor = manager.query(query)) {
+                      if (cursor == null || !cursor.moveToFirst()) return;
+                      int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                      if (status == DownloadManager.STATUS_RUNNING
+                          || status == DownloadManager.STATUS_PENDING
+                          || status == DownloadManager.STATUS_PAUSED) {
+                          mainHandler.postDelayed(this::checkCompletedDownload, 1500);
+                      } else if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                          Uri apkUri = manager.getUriForDownloadedFile(id);
+                          if (apkUri != null) installDownloadedApk(apkUri);
+                      } else if (status == DownloadManager.STATUS_FAILED) {
+                          getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(DOWNLOAD_KEY).apply();
+                          Toast.makeText(this, "ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।",
+                              Toast.LENGTH_LONG).show();
+                      }
+                  } catch (Exception ignored) {
+                  }
+              }
+
+              private void installDownloadedApk(Uri apkUri) {
+                  if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                      if (!permissionDialogShowing && !isFinishing()) {
+                          permissionDialogShowing = true;
+                          new AlertDialog.Builder(this)
+                              .setTitle("আপডেট ইনস্টল করার অনুমতি")
+                              .setMessage("Bookshelf আপডেট ইনস্টল করতে Android-এর অনুমতি প্রয়োজন। পরের স্ক্রিনে “Allow from this source” চালু করে ফিরে আসুন।")
+                              .setPositiveButton("সেটিংস খুলুন", (dialog, which) -> {
+                                  permissionDialogShowing = false;
+                                  Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                      Uri.parse("package:" + getPackageName()));
+                                  startActivity(settings);
+                              })
+                              .setNegativeButton("এখন নয়", (dialog, which) -> permissionDialogShowing = false)
+                              .setOnDismissListener(dialog -> permissionDialogShowing = false)
+                              .show();
+                      }
+                      return;
+                  }
+
+                  try {
+                      getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(DOWNLOAD_KEY).apply();
+                      Intent install = new Intent(Intent.ACTION_VIEW);
+                      install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                      install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                          | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                      startActivity(install);
+                  } catch (Exception error) {
+                      Toast.makeText(this, "ইনস্টলার খোলা যায়নি। Downloads থেকে APK ইনস্টল করুন।",
+                          Toast.LENGTH_LONG).show();
+                  }
               }
           }
           JAVA
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          permissions = [
+              '    <uses-permission android:name="android.permission.INTERNET" />',
+              '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
+          ]
+          for permission in permissions:
+              name = re.search(r'android:name="([^"]+)"', permission).group(1)
+              if name not in xml:
+                  xml = re.sub(r'(<manifest\\b[^>]*>)',
+                      lambda match: match.group(1) + '\\n' + permission, xml, count=1)
+          manifest.write_text(xml)
+          print("Added internet and APK-install permission declarations.")
+          PY
           npx cap sync android
 
       - name: Set Android version and release signing
@@ -218,6 +429,41 @@ jobs:
             ./gradlew --no-daemon assembleRelease bundleRelease
           fi
 
+      - name: Prepare signed update release
+        if: success()
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK" ]; then
+            echo "Signed release APK was not generated; update publishing is skipped."
+            exit 1
+          fi
+          cp "$APK" android/app/build/outputs/apk/release/Bookshelf.apk
+          python - <<'PY'
+          import json, os
+          number = int(os.environ["BUILD_NUMBER"])
+          metadata = {
+              "versionCode": number + 1,
+              "versionName": f"1.0.{number}",
+              "messageBn": "Bookshelf-এর নতুন সংস্করণ পাওয়া গেছে। নতুন সুবিধা ও উন্নতির জন্য আপডেট করুন।"
+          }
+          with open("update-release-notes.json", "w", encoding="utf-8") as file:
+              json.dump(metadata, file, ensure_ascii=False)
+          print(json.dumps(metadata, ensure_ascii=False))
+          PY
+
+      - name: Publish signed APK update
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bookshelf-v${{ github.run_number }}
+          name: Bookshelf ${{ format('1.0.{0}', github.run_number) }}
+          body_path: update-release-notes.json
+          files: android/app/build/outputs/apk/release/Bookshelf.apk
+          make_latest: true
+          fail_on_unmatched_files: true
+
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
@@ -225,5 +471,6 @@ jobs:
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/apk/release/Bookshelf.apk
             android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: warn
