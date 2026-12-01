@@ -70,6 +70,12 @@ export default function App() {
         window.history.back();
         return;
       }
+      if (authMode) {
+        setAuthMode(null);
+        setMessage('');
+        setPassword('');
+        return;
+      }
       CapacitorApp.exitApp().catch(() => {});
     };
     window.addEventListener('message', handleDashboardBack);
@@ -319,7 +325,6 @@ export default function App() {
         <h1>Bookshelf</h1>
         <p className="tagline">বইয়ের পাতায়, নিজের জগতে</p>
 
-        <button className="back-to-intro" type="button" onClick={() => { setAuthMode(null); setMessage(''); setPassword(''); }}>← ফিরে যান</button>
 
         <div className="auth-heading">
           <h2>
