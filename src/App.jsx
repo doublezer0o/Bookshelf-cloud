@@ -102,6 +102,22 @@ export default function App() {
 
     const setupPush = async () => {
       try {
+        // Create the Android notification channel before registering for FCM.
+        // FCM background notifications need this channel to exist already.
+        let localPermission = await LocalNotifications.checkPermissions();
+        if (localPermission.display === 'prompt' || localPermission.display === 'prompt-with-rationale') {
+          localPermission = await LocalNotifications.requestPermissions();
+        }
+        if (localPermission.display === 'granted') {
+          await LocalNotifications.createChannel({
+            id: 'bookshelf_push',
+            name: 'Bookshelf Notifications',
+            description: 'Bookshelf book suggestions and announcements',
+            importance: 5,
+            visibility: 1
+          });
+        }
+
         const registrationListener = await PushNotifications.addListener('registration', async (token) => {
           if (!active || !token?.value) return;
           const { error } = await supabase.from('push_device_tokens').upsert({
@@ -125,18 +141,7 @@ export default function App() {
           // FCM notification payloads are not automatically shown by Android
           // while the app is in the foreground, so mirror them as a local notification.
           try {
-            let localPermission = await LocalNotifications.checkPermissions();
-            if (localPermission.display === 'prompt' || localPermission.display === 'prompt-with-rationale') {
-              localPermission = await LocalNotifications.requestPermissions();
-            }
             if (localPermission.display === 'granted') {
-              await LocalNotifications.createChannel({
-                id: 'bookshelf_push',
-                name: 'Bookshelf Notifications',
-                description: 'Bookshelf book suggestions and announcements',
-                importance: 5,
-                visibility: 1
-              });
               await LocalNotifications.schedule({
                 notifications: [{
                   id: Math.floor(Date.now() % 2147483000),
