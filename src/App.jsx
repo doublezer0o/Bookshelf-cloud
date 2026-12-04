@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { PushNotifications } from '@capacitor/push-notifications';
 import {
   BookOpen,
   Mail,
@@ -89,6 +91,65 @@ export default function App() {
       backListener?.remove();
     };
   }, [authMode]);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId || !supabase || Capacitor.getPlatform() !== 'android') return;
+
+    let active = true;
+    const listeners = [];
+
+    const setupPush = async () => {
+      try {
+        const registrationListener = await PushNotifications.addListener('registration', async (token) => {
+          if (!active || !token?.value) return;
+          const { error } = await supabase.from('push_device_tokens').upsert({
+            user_id: userId,
+            token: token.value,
+            platform: 'android',
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id,token' });
+          if (error) console.error('Could not save Bookshelf push token:', error);
+        });
+        listeners.push(registrationListener);
+
+        const errorListener = await PushNotifications.addListener('registrationError', error => {
+          console.error('Bookshelf push registration failed:', error);
+        });
+        listeners.push(errorListener);
+
+        const receivedListener = await PushNotifications.addListener('pushNotificationReceived', notification => {
+          window.dispatchEvent(new CustomEvent('bookshelf:push-received', { detail: notification }));
+        });
+        listeners.push(receivedListener);
+
+        const actionListener = await PushNotifications.addListener('pushNotificationActionPerformed', action => {
+          const payload = action?.notification?.data || {};
+          if (payload.notification_id) {
+            localStorage.setItem('bookshelf_pending_push_notification', String(payload.notification_id));
+          }
+          window.dispatchEvent(new CustomEvent('bookshelf:push-opened', { detail: payload }));
+        });
+        listeners.push(actionListener);
+
+        let permission = await PushNotifications.checkPermissions();
+        if (permission.receive === 'prompt') {
+          permission = await PushNotifications.requestPermissions();
+        }
+        if (active && permission.receive === 'granted') {
+          await PushNotifications.register();
+        }
+      } catch (error) {
+        console.error('Bookshelf push setup failed:', error);
+      }
+    };
+
+    setupPush();
+    return () => {
+      active = false;
+      listeners.forEach(listener => listener.remove());
+    };
+  }, [session?.user?.id]);
 
   useEffect(() => {
     let wasHidden = false;
