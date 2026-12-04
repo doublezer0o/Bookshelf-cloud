@@ -58,20 +58,17 @@ jobs:
 
           root_gradle = Path("android/build.gradle")
           root = root_gradle.read_text()
-          if "com.google.gms.google-services" not in root:
-              match = re.search(r"plugins\s*\{", root)
+          if "com.google.gms:google-services" not in root:
+              match = re.search(r"buildscript\s*\{[\s\S]*?dependencies\s*\{", root)
               if not match:
-                  raise SystemExit("Could not find project Gradle plugins block")
-              root = root[:match.end()] + "\n    id 'com.google.gms.google-services' version '4.6.0' apply false" + root[match.end():]
+                  raise SystemExit("Could not find root buildscript dependencies block")
+              root = root[:match.end()] + "\n        classpath 'com.google.gms:google-services:4.4.2'" + root[match.end():]
               root_gradle.write_text(root)
 
           app_gradle = Path("android/app/build.gradle")
           app = app_gradle.read_text()
           if "com.google.gms.google-services" not in app:
-              match = re.search(r"plugins\s*\{", app)
-              if not match:
-                  raise SystemExit("Could not find app Gradle plugins block")
-              app = app[:match.end()] + "\n    id 'com.google.gms.google-services'" + app[match.end():]
+              app += "\n\napply plugin: 'com.google.gms.google-services'\n"
               app_gradle.write_text(app)
           print("Configured Firebase Google Services plugin.")
           PY
