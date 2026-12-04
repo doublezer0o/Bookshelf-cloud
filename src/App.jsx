@@ -3,6 +3,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
+import { LocalNotifications } from '@capacitor/local-notifications';
 import {
   BookOpen,
   Mail,
@@ -118,8 +119,37 @@ export default function App() {
         });
         listeners.push(errorListener);
 
-        const receivedListener = await PushNotifications.addListener('pushNotificationReceived', notification => {
+        const receivedListener = await PushNotifications.addListener('pushNotificationReceived', async notification => {
           window.dispatchEvent(new CustomEvent('bookshelf:push-received', { detail: notification }));
+
+          // FCM notification payloads are not automatically shown by Android
+          // while the app is in the foreground, so mirror them as a local notification.
+          try {
+            let localPermission = await LocalNotifications.checkPermissions();
+            if (localPermission.display === 'prompt' || localPermission.display === 'prompt-with-rationale') {
+              localPermission = await LocalNotifications.requestPermissions();
+            }
+            if (localPermission.display === 'granted') {
+              await LocalNotifications.createChannel({
+                id: 'bookshelf_push',
+                name: 'Bookshelf Notifications',
+                description: 'Bookshelf book suggestions and announcements',
+                importance: 5,
+                visibility: 1
+              });
+              await LocalNotifications.schedule({
+                notifications: [{
+                  id: Math.floor(Date.now() % 2147483000),
+                  title: notification.title || 'Bookshelf',
+                  body: notification.body || 'নতুন নোটিফিকেশন এসেছে।',
+                  channelId: 'bookshelf_push',
+                  extra: notification.data || {}
+                }]
+              });
+            }
+          } catch (error) {
+            console.error('Could not display foreground Bookshelf notification:', error);
+          }
         });
         listeners.push(receivedListener);
 
