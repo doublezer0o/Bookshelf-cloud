@@ -8,6 +8,35 @@ const muted = { fontSize:12, color:'#777', marginTop:4 };
 const card = { padding:12, border:'1px solid #ececf0', borderRadius:12, marginTop:10 };
 const threeDaysAgo = () => new Date(Date.now() - 3 * 86400000).toISOString();
 
+const normalizeBookTitle = value => String(value || '').normalize('NFKC').toLocaleLowerCase('bn-BD').replace(/\s+/g,' ').trim();
+
+async function filterNotificationsForUser(rows, userId) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!userId) return list.filter(n => !n.body?.startsWith('BOOKSHELF_BOOK::') && !Array.isArray(n.target_user_ids));
+  const targeted = list.filter(n => !Array.isArray(n.target_user_ids) || n.target_user_ids.includes(userId));
+  const suggestions = targeted.filter(n => n.body?.startsWith('BOOKSHELF_BOOK::'));
+  if (!suggestions.length) return targeted;
+  const [shelfRes, cloudRes] = await Promise.all([
+    supabase.from('user_books').select('title').eq('user_id', userId),
+    supabase.from('bookshelf_app_data').select('data').eq('user_id', userId).maybeSingle()
+  ]);
+  if (shelfRes.error || cloudRes.error) {
+    console.error('Could not verify bookshelf before showing book suggestions:', shelfRes.error || cloudRes.error);
+    return targeted.filter(n => !n.body?.startsWith('BOOKSHELF_BOOK::'));
+  }
+  const owned = new Set((shelfRes.data || []).map(b => normalizeBookTitle(b.title)).filter(Boolean));
+  const savedBooks = Array.isArray(cloudRes.data?.data?.books) ? cloudRes.data.data.books : [];
+  savedBooks.forEach(b => { const title = normalizeBookTitle(b?.title); if (title) owned.add(title); });
+  return targeted.filter(n => {
+    if (!n.body?.startsWith('BOOKSHELF_BOOK::')) return true;
+    try {
+      const book = JSON.parse(n.body.slice('BOOKSHELF_BOOK::'.length));
+      const title = normalizeBookTitle(book?.title);
+      return !title || !owned.has(title);
+    } catch { return false; }
+  });
+}
+
 export default function AdminCenter({ user }) {
   const [role,setRole]=useState('user'), [mode,setMode]=useState(''), [adminPage,setAdminPage]=useState('menu'), [detail,setDetail]=useState(null);
   const [items,setItems]=useState([]), [books,setBooks]=useState([]), [profiles,setProfiles]=useState([]), [dismissed,setDismissed]=useState([]);
@@ -44,12 +73,12 @@ export default function AdminCenter({ user }) {
     if(!supabase)return;
     const now=new Date().toISOString();
     const profileRes=user?.id?await supabase.from('profiles').select('role').eq('id',user.id).maybeSingle():{data:null};
-    const rowsRes=await supabase.from('notifications').select('id,title,body,image_url,created_at,expires_at').eq('is_published',true).eq('kind','announcement').or('expires_at.is.null,expires_at.gt.'+now).gte('created_at',threeDaysAgo()).order('created_at',{ascending:false}).limit(100);
+    const rowsRes=await supabase.from('notifications').select('id,title,body,image_url,created_at,expires_at,target_user_ids').eq('is_published',true).eq('kind','announcement').or('expires_at.is.null,expires_at.gt.'+now).gte('created_at',threeDaysAgo()).order('created_at',{ascending:false}).limit(100);
     const dismissRes=user?.id?await supabase.from('user_notification_dismissals').select('notification_id').eq('user_id',user.id):{data:[]};
     const currentRole=profileRes.data?.role||'user';
     setRole(currentRole);
     if(!rowsRes.error){
-      const rows=rowsRes.data||[];
+      const rows=await filterNotificationsForUser(rowsRes.data||[],user?.id);
       setItems(rows);
       rows.forEach(n=>{if(n.image_url){const img=new Image();img.src=n.image_url;}});
       let seenIds=new Set();
@@ -122,10 +151,12 @@ export default function AdminCenter({ user }) {
     const channel=supabase.channel('bookshelf-notification-feed-'+(user?.id||'guest'))
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications'},async payload=>{
         const n=payload.new;
-        const isTargeted=!Array.isArray(n?.target_user_ids)||n.target_user_ids.includes(user?.id);
-        if(n?.is_published&&n.kind==='announcement'&&isTargeted&&(!n.expires_at||new Date(n.expires_at)>new Date())){
-          setItems(old=>[n,...old.filter(x=>x.id!==n.id)]);
-          await deliverPopup(n);
+        if(n?.is_published&&n.kind==='announcement'&&(!n.expires_at||new Date(n.expires_at)>new Date())){
+          const [visible]=await filterNotificationsForUser([n],user?.id);
+          if(visible){
+            setItems(old=>[visible,...old.filter(x=>x.id!==visible.id)]);
+            await deliverPopup(visible);
+          }
         }
       }).subscribe();
     return ()=>{supabase.removeChannel(channel);};
