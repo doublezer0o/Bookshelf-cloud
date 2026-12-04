@@ -122,7 +122,8 @@ export default function AdminCenter({ user }) {
     const channel=supabase.channel('bookshelf-notification-feed-'+(user?.id||'guest'))
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications'},async payload=>{
         const n=payload.new;
-        if(n?.is_published&&n.kind==='announcement'&&(!n.expires_at||new Date(n.expires_at)>new Date())){
+        const isTargeted=!Array.isArray(n?.target_user_ids)||n.target_user_ids.includes(user?.id);
+        if(n?.is_published&&n.kind==='announcement'&&isTargeted&&(!n.expires_at||new Date(n.expires_at)>new Date())){
           setItems(old=>[n,...old.filter(x=>x.id!==n.id)]);
           await deliverPopup(n);
         }
@@ -148,14 +149,23 @@ export default function AdminCenter({ user }) {
       cover_url:coverUrl.trim()||null,is_published:true
     });
     if(error){setBusy(false);setNotice(error.message);return;}
-    const suggestionBody=[author.trim()?('লেখক: '+author.trim()):'',description.trim()].filter(Boolean).join('\n');
+    const {data:recipientIds,error:recipientError}=await supabase.rpc('get_book_suggestion_recipients',{
+      p_title:bookTitle.trim(),p_author:author.trim()||null
+    });
+    if(recipientError){setBusy(false);setNotice('বইটি সংরক্ষিত হয়েছে, কিন্তু কারা সাজেশন পাবে তা নির্ধারণ করা যায়নি: '+recipientError.message);return;}
+    const targets=Array.isArray(recipientIds)?recipientIds:[];
+    if(targets.length===0){
+      setBusy(false);setBookTitle('');setAuthor('');setDescription('');setCoverUrl('');setBookHeadline('');setCoverResults([]);setCoverStatus('');
+      setNotice('এই বইটি যাদের শেলফে নেই, এমন কোনো সাধারণ ইউজার পাওয়া যায়নি। তাই নোটিফিকেশন পাঠানো হয়নি।');await load();return;
+    }
     const {error:noticeError}=await supabase.from('notifications').insert({
       kind:'announcement',title:bookHeadline.trim(),body:'BOOKSHELF_BOOK::'+JSON.stringify({title:bookTitle.trim(),author:author.trim(),description:description.trim()}),
-      image_url:coverUrl.trim()||null,is_published:true,created_by:user.id,
+      image_url:coverUrl.trim()||null,is_published:true,created_by:user.id,target_user_ids:targets,
       expires_at:new Date(Date.now()+3*86400000).toISOString(),min_app_version:null
     });
     setBusy(false);if(noticeError){setNotice('বইটি সংরক্ষিত হয়েছে, কিন্তু নোটিফিকেশন পাঠানো যায়নি: '+noticeError.message);return;}
-    setBookTitle('');setAuthor('');setDescription('');setCoverUrl('');setBookHeadline('');setCoverResults([]);setCoverStatus('');setNotice('বইয়ের সাজেশন নোটিফিকেশন হিসেবে পাঠানো হয়েছে।');await load();
+    setBookTitle('');setAuthor('');setDescription('');setCoverUrl('');setBookHeadline('');setCoverResults([]);setCoverStatus('');
+    setNotice(targets.length+' জন ইউজারকে বইয়ের সাজেশন নোটিফিকেশন পাঠানো হয়েছে।');await load();
   };
   const searchSuggestionCover=async()=>{
     if(!bookTitle.trim()){setCoverStatus('আগে বইয়ের নাম লিখুন।');return;}
