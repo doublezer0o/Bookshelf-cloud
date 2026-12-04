@@ -1355,6 +1355,19 @@ window.addEventListener('message',e=>{
     }else toast(p.message|| (APP_LANG==='en'?'Could not update profile.':'প্রোফাইল আপডেট করা যায়নি।'));
   }
 
+  if(e.data.type==='BOOKSHELF_ADD_NOTIFICATION_TO_WISHLIST'){
+    const p=e.data.data||{};
+    const title=String(p.title||'').trim();
+    if(title&&p.notificationId){
+      const norm=s=>String(s||'').normalize('NFKC').toLocaleLowerCase('bn-BD').replace(/\s+/g,' ').trim();
+      const exists=S.wish.some(w=>norm(w.title)===norm(title));
+      if(!exists)S.wish.push({id:id(),title,author:String(p.author||'').trim(),editions:[]});
+      _savePending=true;saveNow();render();
+      if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_WISHLIST_ADDED',data:{notificationId:p.notificationId,alreadyExists:exists}},location.origin);
+      toast(exists?(APP_LANG==='en'?'Already in your wishlist':'বইটি আগে থেকেই উইশলিস্টে আছে'):(APP_LANG==='en'?'Added to wishlist':'উইশলিস্টে যোগ হয়েছে'));
+    }
+  }
+
   if(e.data.type==='BOOKSHELF_LOAD'&&!_cloudLoaded){
     _cloudLoaded=true;
     if(e.data.data&&typeof e.data.data==='object'){
