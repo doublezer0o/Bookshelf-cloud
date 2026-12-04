@@ -171,10 +171,13 @@ export default function AdminCenter({ user }) {
       is_published:true,created_by:user.id,expires_at:new Date(Date.now()+3*86400000).toISOString(),min_app_version:null
     }).select('id').single();
     if(error){setBusy(false);setNotice(error.message);return;}
-    const {error:pushError}=await supabase.functions.invoke('send-push-notification',{body:{notification_id:published.id}});
+    const {data:pushResult,error:pushError}=await supabase.functions.invoke('send-push-notification',{body:{notification_id:published.id}});
     setBusy(false);
     setTitle('');setBody('');setImageUrl('');
-    setNotice(pushError?'নোটিশ প্রকাশ হয়েছে, কিন্তু Push পাঠানো যায়নি। Firebase সার্ভার কী সেটআপ পরীক্ষা করতে হবে।':'নোটিশ প্রকাশ হয়েছে। Android Push Notification পাঠানো হয়েছে।');
+    setNotice(pushError
+      ? 'নোটিশ ইন-অ্যাপে প্রকাশ হয়েছে, কিন্তু Push পাঠানো যায়নি: '+(pushError.message||'অজানা ত্রুটি')
+      : (pushResult?.sent||0)+'টি ডিভাইসে Firebase Push গ্রহণ করেছে; ব্যর্থ: '+(pushResult?.failed||0)+(pushResult?.message?' — '+pushResult.message:'')+(pushResult?.results?.some(r=>!r.ok)?' — '+JSON.stringify(pushResult.results.filter(r=>!r.ok).map(r=>r.error)):'')
+    );
     await load();
   };
   const addBook=async(e)=>{
@@ -203,7 +206,10 @@ export default function AdminCenter({ user }) {
     const {data:pushResult,error:pushError}=await supabase.functions.invoke('send-push-notification',{body:{notification_id:publishedBookNotice.id}});
     setBusy(false);
     setBookTitle('');setAuthor('');setDescription('');setCoverUrl('');setBookHeadline('');setCoverResults([]);setCoverStatus('');
-    setNotice(pushError?'বইয়ের সাজেশন ইন-অ্যাপে প্রকাশ হয়েছে, কিন্তু Push পাঠানো যায়নি। Firebase সার্ভার কী সেটআপ পরীক্ষা করতে হবে.':(pushResult?.sent||0)+'টি Android ডিভাইসে বইয়ের Push Notification পাঠানো হয়েছে।');await load();
+    setNotice(pushError
+      ? 'বইয়ের সাজেশন ইন-অ্যাপে প্রকাশ হয়েছে, কিন্তু Push পাঠানো যায়নি: '+(pushError.message||'অজানা ত্রুটি')
+      : (pushResult?.sent||0)+'টি ডিভাইসে Firebase Push গ্রহণ করেছে; ব্যর্থ: '+(pushResult?.failed||0)+(pushResult?.message?' — '+pushResult.message:'')+(pushResult?.results?.some(r=>!r.ok)?' — '+JSON.stringify(pushResult.results.filter(r=>!r.ok).map(r=>r.error)):'')
+    );await load();
   };
   const searchSuggestionCover=async()=>{
     if(!bookTitle.trim()){setCoverStatus('আগে বইয়ের নাম লিখুন।');return;}
