@@ -166,12 +166,16 @@ export default function AdminCenter({ user }) {
   const publishNotification=async(e)=>{
     e.preventDefault(); if(!title.trim())return;
     setBusy(true);setNotice('');
-    const {error}=await supabase.from('notifications').insert({
+    const {data:published,error}=await supabase.from('notifications').insert({
       kind:'announcement',title:title.trim(),body:body.trim(),image_url:imageUrl.trim()||null,
       is_published:true,created_by:user.id,expires_at:new Date(Date.now()+3*86400000).toISOString(),min_app_version:null
-    });
-    setBusy(false);if(error){setNotice(error.message);return;}
-    setTitle('');setBody('');setImageUrl('');setNotice('নোটিশ প্রকাশ করা হয়েছে।');await load();
+    }).select('id').single();
+    if(error){setBusy(false);setNotice(error.message);return;}
+    const {error:pushError}=await supabase.functions.invoke('send-push-notification',{body:{notification_id:published.id}});
+    setBusy(false);
+    setTitle('');setBody('');setImageUrl('');
+    setNotice(pushError?'নোটিশ প্রকাশ হয়েছে, কিন্তু Push পাঠানো যায়নি। Firebase সার্ভার কী সেটআপ পরীক্ষা করতে হবে।':'নোটিশ প্রকাশ হয়েছে। Android Push Notification পাঠানো হয়েছে।');
+    await load();
   };
   const addBook=async(e)=>{
     e.preventDefault();if(!bookTitle.trim()||!bookHeadline.trim())return;
@@ -190,14 +194,16 @@ export default function AdminCenter({ user }) {
       setBusy(false);setBookTitle('');setAuthor('');setDescription('');setCoverUrl('');setBookHeadline('');setCoverResults([]);setCoverStatus('');
       setNotice('এই বইটি যাদের শেলফে নেই, এমন কোনো সাধারণ ইউজার পাওয়া যায়নি। তাই নোটিফিকেশন পাঠানো হয়নি।');await load();return;
     }
-    const {error:noticeError}=await supabase.from('notifications').insert({
+    const {data:publishedBookNotice,error:noticeError}=await supabase.from('notifications').insert({
       kind:'announcement',title:bookHeadline.trim(),body:'BOOKSHELF_BOOK::'+JSON.stringify({title:bookTitle.trim(),author:author.trim(),description:description.trim()}),
       image_url:coverUrl.trim()||null,is_published:true,created_by:user.id,target_user_ids:targets,
       expires_at:new Date(Date.now()+3*86400000).toISOString(),min_app_version:null
-    });
-    setBusy(false);if(noticeError){setNotice('বইটি সংরক্ষিত হয়েছে, কিন্তু নোটিফিকেশন পাঠানো যায়নি: '+noticeError.message);return;}
+    }).select('id').single();
+    if(noticeError){setBusy(false);setNotice('বইটি সংরক্ষিত হয়েছে, কিন্তু নোটিফিকেশন পাঠানো যায়নি: '+noticeError.message);return;}
+    const {data:pushResult,error:pushError}=await supabase.functions.invoke('send-push-notification',{body:{notification_id:publishedBookNotice.id}});
+    setBusy(false);
     setBookTitle('');setAuthor('');setDescription('');setCoverUrl('');setBookHeadline('');setCoverResults([]);setCoverStatus('');
-    setNotice(targets.length+' জন ইউজারকে বইয়ের সাজেশন নোটিফিকেশন পাঠানো হয়েছে।');await load();
+    setNotice(pushError?'বইয়ের সাজেশন ইন-অ্যাপে প্রকাশ হয়েছে, কিন্তু Push পাঠানো যায়নি। Firebase সার্ভার কী সেটআপ পরীক্ষা করতে হবে.':(pushResult?.sent||0)+'টি Android ডিভাইসে বইয়ের Push Notification পাঠানো হয়েছে।');await load();
   };
   const searchSuggestionCover=async()=>{
     if(!bookTitle.trim()){setCoverStatus('আগে বইয়ের নাম লিখুন।');return;}
