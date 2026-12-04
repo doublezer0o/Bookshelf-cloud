@@ -955,7 +955,7 @@ function wishDetail(w){
   const all=[];w.editions.forEach(e=>e.offers.forEach(o=>all.push({p:e.publisher,site:o.site,price:o.price})));
   all.sort((a,b)=>a.price-b.price);
   let h=``;
-  h+=`<div class="card"><div class="t">${rawText(w.title)}</div><div class="a book-meta">${w.author?rawText(w.author):'লেখক অজানা'}</div>`;
+  h+=`<div class="card"><div class="bk" style="align-items:center">${w.cover?`<img class="th" style="width:76px;height:104px" src="${esc(w.cover)}" alt="">`:``}<div class="bx"><div class="t">${rawText(w.title)}</div><div class="a book-meta">${w.author?rawText(w.author):'লেখক অজানা'}</div></div></div>`;
   if(all.length)h+=`<div class="best" style="margin-top:8px">সবচেয়ে কম দাম: ৳${bn(all[0].price)} · ${rawText(all[0].site)}${all[0].p?' ('+esc(all[0].p)+')':''}</div>`;
   h+=`</div>`;
   w.editions.forEach(e=>{
@@ -970,7 +970,7 @@ function wishDetail(w){
   return h;
 }
 
-function wishItem(w){return `<div class="card" data-act="openw" data-id="${w.id}" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center"><div><div class="t">${rawText(w.title)}</div><div class="a book-meta">${w.author?rawText(w.author):'লেখক অজানা'}</div></div><span style="color:var(--mu);font-size:1.5rem">›</span></div>`}
+function wishItem(w){return `<div class="card" data-act="openw" data-id="${w.id}" style="cursor:pointer;display:flex;gap:12px;align-items:center"><div style="width:58px;height:78px;flex:0 0 58px;border-radius:7px;overflow:hidden;background:var(--tr);display:grid;place-items:center">${w.cover?`<img src="${esc(w.cover)}" alt="" style="width:100%;height:100%;object-fit:cover">`:'📖'}</div><div style="flex:1;min-width:0"><div class="t">${rawText(w.title)}</div><div class="a book-meta">${w.author?rawText(w.author):'লেখক অজানা'}</div></div><span style="color:var(--mu);font-size:1.5rem">›</span></div>`}
 function offerSection(){
   const priced=S.wish.map(w=>{
     const offers=[];(w.editions||[]).forEach(ed=>(ed.offers||[]).forEach(o=>{const price=Number(o.price);if(Number.isFinite(price)&&price>=0)offers.push({price,site:o.site||'',publisher:ed.publisher||''})}));
@@ -1361,7 +1361,7 @@ window.addEventListener('message',e=>{
     if(title&&p.notificationId){
       const norm=s=>String(s||'').normalize('NFKC').toLocaleLowerCase('bn-BD').replace(/\s+/g,' ').trim();
       const exists=S.wish.some(w=>norm(w.title)===norm(title));
-      if(!exists)S.wish.push({id:id(),title,author:String(p.author||'').trim(),editions:[]});
+      if(!exists)S.wish.push({id:id(),title,author:String(p.author||'').trim(),cover:String(p.cover||''),editions:[]});
       _savePending=true;saveNow();render();
       if(window.parent&&window.parent!==window)window.parent.postMessage({type:'BOOKSHELF_WISHLIST_ADDED',data:{notificationId:p.notificationId,alreadyExists:exists}},location.origin);
       toast(exists?(APP_LANG==='en'?'Already in your wishlist':'বইটি আগে থেকেই উইশলিস্টে আছে'):(APP_LANG==='en'?'Added to wishlist':'উইশলিস্টে যোগ হয়েছে'));
