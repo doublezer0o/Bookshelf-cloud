@@ -47,7 +47,7 @@ export default function AdminCenter({ user }) {
   const adminNavRef=useRef({mode:'',adminPage:'menu',detailId:null});
   const skipAdminNavRef=useRef(false);
   const frameReady=useRef(false);
-  const [busy,setBusy]=useState(false), [notice,setNotice]=useState('');
+  const [busy,setBusy]=useState(false), [notice,setNotice]=useState(''), [wishlistBusy,setWishlistBusy]=useState(false);
   const isAdmin=role==='admin'||role==='super_admin', isSuper=role==='super_admin';
 
   const sendFrame=(type,data)=>document.querySelector('iframe[title="Bookshelf"]')?.contentWindow?.postMessage({type,data},window.location.origin);
@@ -112,6 +112,7 @@ export default function AdminCenter({ user }) {
       if(e.origin!==window.location.origin)return;
       if(e.data?.type==='BOOKSHELF_OPEN_NOTIFICATIONS'){setMode(current=>current==='notifications'?'': 'notifications');setDetail(null);setAdminPage('menu');load();}
       if(e.data?.type==='BOOKSHELF_DELETE_NOTIFICATION'&&e.data.data?.id){setMode('notifications');setDetail(null);dismiss(e.data.data.id);load();}
+       if(e.data?.type==='BOOKSHELF_WISHLIST_ADDED'&&e.data.data?.notificationId){setWishlistBusy(false);setMode('notifications');setDetail(null);dismiss(e.data.data.notificationId);load();setNotice('বইটি উইশলিস্টে যোগ হয়েছে।');}
       if(e.data?.type==='BOOKSHELF_OPEN_SUPER_ADMIN'){load().then(()=>{setAdminPage('menu');setMode('admin');});}
       if(e.data?.type==='BOOKSHELF_READY'){frameReady.current=true;load();}
     };
@@ -260,6 +261,13 @@ export default function AdminCenter({ user }) {
     setAdminSearchResult(data);
   };
 
+  const addNotificationBookToWishlist=()=>{
+    if(!detail?.body?.startsWith('BOOKSHELF_BOOK::')||wishlistBusy)return;
+    let book={};try{book=JSON.parse(detail.body.slice('BOOKSHELF_BOOK::'.length));}catch(e){}
+    if(!book.title)return;
+    setWishlistBusy(true);
+    sendFrame('BOOKSHELF_ADD_NOTIFICATION_TO_WISHLIST',{notificationId:detail.id,title:book.title,author:book.author||'',cover:detail.image_url||''});
+  };
   const visibleItems=items.filter(x=>!dismissed.includes(x.id));
   const close=()=>{setMode('');setDetail(null);setAdminPage('menu');};
   return <>
@@ -269,7 +277,8 @@ export default function AdminCenter({ user }) {
       {detail?<article style={{marginTop:12,border:'1px solid #d7d7dc',borderRadius:12,padding:12,background:'transparent'}}>
         <h3 style={{fontSize:18,margin:'2px 0 12px'}}>{detail.title}</h3>
         {detail.body?.startsWith('BOOKSHELF_BOOK::')?(()=>{let b={};try{b=JSON.parse(detail.body.slice('BOOKSHELF_BOOK::'.length));}catch(e){}return <div style={{display:'flex',gap:12,alignItems:'flex-start'}}>{detail.image_url&&<img src={detail.image_url} alt="" style={{width:88,height:124,flex:'0 0 88px',objectFit:'contain'}}/>}<div style={{minWidth:0,flex:1}}><strong>{b.title}</strong>{b.author&&<div style={{fontSize:13,color:'#666',marginTop:3}}>লেখক: {b.author}</div>}<p style={{fontSize:12,color:'#666',whiteSpace:'pre-wrap'}}>{b.description||'বইটির বিস্তারিত দেওয়া হয়নি।'}</p></div></div>})():<>{detail.image_url&&<img src={detail.image_url} alt="" style={{width:'100%',aspectRatio:'16/9',objectFit:'cover',borderRadius:10}}/>}<p style={{fontSize:13,whiteSpace:'pre-wrap'}}>{detail.body}</p></>}
-        <div style={{display:'flex',justifyContent:'flex-end',marginTop:16}}><span role="button" tabIndex={0} onClick={()=>dismiss(detail.id)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dismiss(detail.id);}}} style={{fontSize:13,color:'#777',cursor:'pointer',userSelect:'none'}}>Dismiss</span></div>
+        {detail.body?.startsWith('BOOKSHELF_BOOK::')&&<div style={{display:'flex',justifyContent:'flex-start',marginTop:14}}><button type="button" disabled={wishlistBusy} onClick={addNotificationBookToWishlist} style={{border:'1px solid #777',borderRadius:22,padding:'9px 16px',background:'transparent',color:'inherit',fontSize:13,fontWeight:600,cursor:wishlistBusy?'wait':'pointer',opacity:wishlistBusy?.6:1}}>{wishlistBusy?'যোগ হচ্ছে…':'+ Wishlist'}</button></div>}
+         <div style={{display:'flex',justifyContent:'flex-end',marginTop:16}}><span role="button" tabIndex={0} onClick={()=>dismiss(detail.id)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dismiss(detail.id);}}} style={{fontSize:13,color:'#777',cursor:'pointer',userSelect:'none'}}>Dismiss</span></div>
       </article>:visibleItems.map(item=><article key={item.id} style={{border:'1px solid #d7d7dc',borderRadius:12,padding:10,marginBottom:10,cursor:'pointer',background:'transparent'}} onClick={()=>setDetail(item)}>
         <strong style={{display:'block',fontSize:15,marginBottom:8}}>{item.title}</strong>
         {item.body?.startsWith('BOOKSHELF_BOOK::')?(()=>{let b={};try{b=JSON.parse(item.body.slice('BOOKSHELF_BOOK::'.length));}catch(e){}return <div style={{display:'flex',gap:10,alignItems:'flex-start'}}>{item.image_url&&<img src={item.image_url} alt="" style={{width:70,height:98,flex:'0 0 70px',objectFit:'contain'}}/>}<div style={{minWidth:0,flex:1}}><strong style={{fontSize:14}}>{b.title}</strong>{b.author&&<div style={{fontSize:12,color:'#666'}}>লেখক: {b.author}</div>}<p style={{fontSize:12,color:'#666',margin:'5px 0 0',display:'-webkit-box',WebkitBoxOrient:'vertical',WebkitLineClamp:2,overflow:'hidden'}}>{b.description||'বিস্তারিত দেখতে খুলুন'}</p></div></div>})():<p style={{fontSize:12,color:'#666',margin:'3px 0',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{item.body||'বিস্তারিত দেখতে খুলুন'}</p>}
