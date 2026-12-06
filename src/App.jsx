@@ -94,59 +94,6 @@ export default function App() {
     return () => { active = false; };
   }, [isVerificationPage]);
 
-  // Register the Android custom deep link and handle both warm and cold app launches.
-  useEffect(() => {
-    if (Capacitor.getPlatform() !== 'android') return;
-    let listener;
-    const handleAppUrl = (url) => {
-      try {
-        const parsed = new URL(url);
-        if (
-          parsed.protocol === 'bookshelf:' &&
-          parsed.hostname === 'auth' &&
-          parsed.pathname === '/verified'
-        ) {
-          setVerificationStatus('success');
-        }
-      } catch (_) {}
-    };
-
-    CapacitorApp.addListener('appUrlOpen', ({ url }) => handleAppUrl(url))
-      .then((value) => { listener = value; })
-      .catch((error) => console.warn('Bookshelf deep link listener unavailable:', error));
-    CapacitorApp.getLaunchUrl()
-      .then((launch) => { if (launch?.url) handleAppUrl(launch.url); })
-      .catch(() => {});
-
-    return () => listener?.remove();
-  }, []);
-
-  // On Android browsers, open the installed app. Android's intent fallback
-  // keeps the verified landing page open when the app is not installed.
-  useEffect(() => {
-    if (
-      verificationStatus !== 'success' ||
-      Capacitor.getPlatform() !== 'web' ||
-      !/Android/i.test(navigator.userAgent)
-    ) return;
-
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('fallback') === '1') return;
-
-    const fallbackUrl = new URL(
-      '/auth/verified?verified=1&fallback=1',
-      window.location.origin
-    ).toString();
-    const intentUrl =
-      'intent://auth/verified#Intent;scheme=bookshelf;package=com.boighor.bookshelf;' +
-      'S.browser_fallback_url=' + encodeURIComponent(fallbackUrl) + ';end';
-
-    const timer = window.setTimeout(() => {
-      window.location.href = intentUrl;
-    }, 900);
-    return () => window.clearTimeout(timer);
-  }, [verificationStatus]);
-
   useEffect(() => {
     let backListener;
     const handleDashboardBack = (event) => {
@@ -474,8 +421,7 @@ export default function App() {
           <div style={{ color: '#c62828', fontSize: 15, fontWeight: 800, letterSpacing: 3 }}>BOOKSHELF</div>
           <h1 style={{ color: '#242424', fontSize: 27, margin: '14px 0 10px' }}>Congratulations!</h1>
           <p style={{ color: '#555', lineHeight: 1.7, margin: '0 0 10px' }}>Your email address has been successfully verified.</p>
-          <p style={{ color: '#888', fontSize: 13, lineHeight: 1.6 }}>Opening BOOKSHELF... If the app is not installed, you can continue on the website.</p>
-          <a href="/" style={{ display: 'inline-block', marginTop: 18, padding: '13px 24px', borderRadius: 999, background: '#c62828', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>Continue to BOOKSHELF</a>
+          <p style={{ color: '#888', fontSize: 14, lineHeight: 1.7, marginTop: 14 }}>Your email is now verified. Please return to the BOOKSHELF app and log in using your email address and password.</p>
         </section>
       </main>
     );
