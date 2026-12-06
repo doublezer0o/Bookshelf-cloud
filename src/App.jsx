@@ -34,9 +34,12 @@ export default function App() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [session, setSession] = useState(null);
   const [isGuest, setIsGuest] = useState(false);
-  const [verificationStatus, setVerificationStatus] = useState(
-    window.location.pathname === '/auth/verified' ? 'checking' : ''
-  );
+  const [verificationStatus, setVerificationStatus] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return window.location.pathname === '/auth/verified' ||
+      (window.location.pathname === '/' && (params.has('token_hash') || params.get('verified') === '1'))
+      ? 'checking' : '';
+  });
   const verificationStarted = useRef(false);
 
   const [message, setMessage] = useState('');
@@ -53,7 +56,9 @@ export default function App() {
     return () => { active = false; if (splashTimer) clearTimeout(splashTimer); };
   }, []);
 
-  const isVerificationPage = window.location.pathname === '/auth/verified';
+  const initialVerificationParams = new URLSearchParams(window.location.search);
+  const isVerificationPage = window.location.pathname === '/auth/verified' ||
+    (window.location.pathname === '/' && (initialVerificationParams.has('token_hash') || initialVerificationParams.get('verified') === '1'));
 
   // Confirm signup links on the web landing page, then show the success screen.
   useEffect(() => {
@@ -82,7 +87,7 @@ export default function App() {
           setVerificationStatus('error');
           return;
         }
-        window.history.replaceState({}, '', '/auth/verified?verified=1');
+        window.history.replaceState({}, '', '/?verified=1');
         setVerificationStatus('success');
       })
       .catch((error) => {
@@ -327,7 +332,7 @@ export default function App() {
           email: email.trim(),
           password,
           options: {
-            emailRedirectTo: 'https://bookshelf-cloud.vercel.app/auth/verified',
+            emailRedirectTo: 'https://bookshelf-cloud.vercel.app/',
             data: {
               display_name: name.trim()
             }
