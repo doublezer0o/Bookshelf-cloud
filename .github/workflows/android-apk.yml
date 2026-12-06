@@ -455,7 +455,7 @@ jobs:
                       lambda match: match.group(1) + '\n' + permission, xml, count=1)
           # Register bookshelf://auth/verified so Android can open the installed app.
           activity_pattern = re.compile(
-              r'(<activity\\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>)([\\s\\S]*?)(</activity>)'
+              r'(<activity\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>)([\s\S]*?)(</activity>)'
           )
           if 'android:scheme="bookshelf"' not in xml:
               match = activity_pattern.search(xml)
