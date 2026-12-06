@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -34,6 +34,10 @@ export default function App() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [session, setSession] = useState(null);
   const [isGuest, setIsGuest] = useState(false);
+  const [verificationStatus, setVerificationStatus] = useState(
+    window.location.pathname === '/auth/verified' ? 'checking' : ''
+  );
+  const verificationStarted = useRef(false);
 
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('');
@@ -48,6 +52,100 @@ export default function App() {
     revealApp();
     return () => { active = false; if (splashTimer) clearTimeout(splashTimer); };
   }, []);
+
+  const isVerificationPage = window.location.pathname === '/auth/verified';
+
+  // Confirm signup links on the web landing page, then show the success screen.
+  useEffect(() => {
+    if (!isVerificationPage || !supabase || verificationStarted.current) return;
+    verificationStarted.current = true;
+    let active = true;
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get('verified') === '1') {
+      setVerificationStatus('success');
+      return () => { active = false; };
+    }
+
+    const tokenHash = params.get('token_hash');
+    const type = params.get('type') || 'email';
+    if (!tokenHash) {
+      setVerificationStatus('error');
+      return () => { active = false; };
+    }
+
+    supabase.auth.verifyOtp({ token_hash: tokenHash, type })
+      .then(({ error }) => {
+        if (!active) return;
+        if (error) {
+          console.error('Bookshelf email verification failed:', error);
+          setVerificationStatus('error');
+          return;
+        }
+        window.history.replaceState({}, '', '/auth/verified?verified=1');
+        setVerificationStatus('success');
+      })
+      .catch((error) => {
+        if (!active) return;
+        console.error('Bookshelf email verification failed:', error);
+        setVerificationStatus('error');
+      });
+
+    return () => { active = false; };
+  }, [isVerificationPage]);
+
+  // Register the Android custom deep link and handle both warm and cold app launches.
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== 'android') return;
+    let listener;
+    const handleAppUrl = (url) => {
+      try {
+        const parsed = new URL(url);
+        if (
+          parsed.protocol === 'bookshelf:' &&
+          parsed.hostname === 'auth' &&
+          parsed.pathname === '/verified'
+        ) {
+          setVerificationStatus('success');
+        }
+      } catch (_) {}
+    };
+
+    CapacitorApp.addListener('appUrlOpen', ({ url }) => handleAppUrl(url))
+      .then((value) => { listener = value; })
+      .catch((error) => console.warn('Bookshelf deep link listener unavailable:', error));
+    CapacitorApp.getLaunchUrl()
+      .then((launch) => { if (launch?.url) handleAppUrl(launch.url); })
+      .catch(() => {});
+
+    return () => listener?.remove();
+  }, []);
+
+  // On Android browsers, open the installed app. Android's intent fallback
+  // keeps the verified landing page open when the app is not installed.
+  useEffect(() => {
+    if (
+      verificationStatus !== 'success' ||
+      Capacitor.getPlatform() !== 'web' ||
+      !/Android/i.test(navigator.userAgent)
+    ) return;
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('fallback') === '1') return;
+
+    const fallbackUrl = new URL(
+      '/auth/verified?verified=1&fallback=1',
+      window.location.origin
+    ).toString();
+    const intentUrl =
+      'intent://auth/verified#Intent;scheme=bookshelf;package=com.boighor.bookshelf;' +
+      'S.browser_fallback_url=' + encodeURIComponent(fallbackUrl) + ';end';
+
+    const timer = window.setTimeout(() => {
+      window.location.href = intentUrl;
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [verificationStatus]);
 
   useEffect(() => {
     let backListener;
@@ -282,6 +380,7 @@ export default function App() {
           email: email.trim(),
           password,
           options: {
+            emailRedirectTo: 'https://bookshelf-cloud.vercel.app/auth/verified',
             data: {
               display_name: name.trim()
             }
@@ -354,6 +453,46 @@ export default function App() {
       window.location.reload();
     }
   };
+
+  if (verificationStatus === 'checking' && isVerificationPage) {
+    return (
+      <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#fff7f7', padding: 24, fontFamily: 'Arial, sans-serif' }}>
+        <section style={{ width: '100%', maxWidth: 440, textAlign: 'center', background: '#fff', borderRadius: 24, padding: '42px 26px', boxShadow: '0 12px 40px rgba(120,20,30,.08)' }}>
+          <div style={{ color: '#c62828', fontSize: 38, marginBottom: 16 }}>BOOKSHELF</div>
+          <h1 style={{ color: '#242424', fontSize: 24 }}>Verifying your email...</h1>
+          <p style={{ color: '#666', lineHeight: 1.6 }}>Please wait while we confirm your email address.</p>
+        </section>
+      </main>
+    );
+  }
+
+  if (verificationStatus === 'success') {
+    return (
+      <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#fff7f7', padding: 24, fontFamily: 'Arial, sans-serif' }}>
+        <section style={{ width: '100%', maxWidth: 440, textAlign: 'center', background: '#fff', borderRadius: 24, padding: '42px 26px', boxShadow: '0 12px 40px rgba(120,20,30,.08)' }}>
+          <div style={{ width: 76, height: 76, margin: '0 auto 20px', borderRadius: 999, display: 'grid', placeItems: 'center', background: '#e8f7ed', color: '#16833c', fontSize: 42 }}>✓</div>
+          <div style={{ color: '#c62828', fontSize: 15, fontWeight: 800, letterSpacing: 3 }}>BOOKSHELF</div>
+          <h1 style={{ color: '#242424', fontSize: 27, margin: '14px 0 10px' }}>Congratulations!</h1>
+          <p style={{ color: '#555', lineHeight: 1.7, margin: '0 0 10px' }}>Your email address has been successfully verified.</p>
+          <p style={{ color: '#888', fontSize: 13, lineHeight: 1.6 }}>Opening BOOKSHELF... If the app is not installed, you can continue on the website.</p>
+          <a href="/" style={{ display: 'inline-block', marginTop: 18, padding: '13px 24px', borderRadius: 999, background: '#c62828', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>Continue to BOOKSHELF</a>
+        </section>
+      </main>
+    );
+  }
+
+  if (verificationStatus === 'error' && isVerificationPage) {
+    return (
+      <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#fff7f7', padding: 24, fontFamily: 'Arial, sans-serif' }}>
+        <section style={{ width: '100%', maxWidth: 440, textAlign: 'center', background: '#fff', borderRadius: 24, padding: '42px 26px', boxShadow: '0 12px 40px rgba(120,20,30,.08)' }}>
+          <div style={{ color: '#c62828', fontSize: 15, fontWeight: 800, letterSpacing: 3 }}>BOOKSHELF</div>
+          <h1 style={{ color: '#242424', fontSize: 25 }}>Verification link unavailable</h1>
+          <p style={{ color: '#666', lineHeight: 1.7 }}>This link may have expired or already been used. Please request a new confirmation email.</p>
+          <a href="/" style={{ display: 'inline-block', marginTop: 16, padding: '13px 24px', borderRadius: 999, background: '#c62828', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>Go to BOOKSHELF</a>
+        </section>
+      </main>
+    );
+  }
 
   if (showSplash || checkingSession) {
     return (
