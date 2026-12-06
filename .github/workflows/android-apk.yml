@@ -453,8 +453,25 @@ jobs:
               if name not in xml:
                   xml = re.sub(r'(<manifest\b[^>]*>)',
                       lambda match: match.group(1) + '\n' + permission, xml, count=1)
+          # Register bookshelf://auth/verified so Android can open the installed app.
+          activity_pattern = re.compile(
+              r'(<activity\\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>)([\\s\\S]*?)(</activity>)'
+          )
+          if 'android:scheme="bookshelf"' not in xml:
+              match = activity_pattern.search(xml)
+              if not match:
+                  raise SystemExit("Could not find MainActivity to register Bookshelf deep links")
+              deep_link_filter = """
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="bookshelf" android:host="auth" android:path="/verified" />
+                      </intent-filter>
+              """
+              xml = xml[:match.start(2)] + deep_link_filter + xml[match.start(2):]
           manifest.write_text(xml)
-          print("Added internet and APK-install permission declarations.")
+          print("Added permissions and bookshelf://auth/verified deep link.")
           PY
           npx cap sync android
 
